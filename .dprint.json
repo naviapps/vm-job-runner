@@ -1,0 +1,14 @@
+{
+  "lineWidth": 100,
+  "shfmt": {
+    "useTabs": false,
+    "switchCaseIndent": true
+  },
+  "plugins": [
+    "https://github.com/dprint/dprint-plugin-json/releases/download/0.28.3/plugin.wasm@0e7f3720a7ed49349697692011eda675af1b66b199b0be83dd422de578c3e629",
+    "https://github.com/dprint/dprint-plugin-markdown/releases/download/0.31.1/plugin.wasm@6025e8b44d529ab34bbdaa6763d817920b516106c9ec99ded2b647bf3ff87f53",
+    "https://github.com/dprint/dprint-plugin-toml/releases/download/0.11.3/plugin.wasm@7dc6be89a3ecdce3297c95d0ef49e5776426e092a73dc4669e225e60c2683510",
+    "https://github.com/g-plane/pretty_yaml/releases/download/v0.6.0/plugin.wasm@40a2fdda7040317eb1b23520f3a00769a5571eedb049c4ca9175c1b9eeba01ae",
+    "https://github.com/dprint/dprint-plugin-shfmt/releases/download/0.4.0/plugin.wasm@15e386fc6fcf25d9a9d357d97b3ef51820038ada279158fbf5045de5016dd558"
+  ]
+}

@@ -1,0 +1,41 @@
+[tools]
+rust = { version = "1.100.1", profile = "minimal", components = "rustfmt,clippy", os = [
+  "macos",
+  "linux",
+] }
+actionlint = "1.7.12"
+shellcheck = "0.12.0"
+dprint = "0.67.1"
+
+[tasks.check]
+description = "Check the source, lifecycle boundaries, and installed CLI"
+run = [
+  { task = "lint" },
+  { task = "check-rust" },
+]
+
+[tasks.check-package]
+description = "Check both native executables in an isolated installation"
+run = "cargo test --locked --test native_cli"
+
+[tasks.check-rust]
+description = "Check the native controller and verification tools"
+run = [
+  "cargo fmt --all --check",
+  "cargo test --locked --all-targets",
+  "cargo clippy --locked --all-targets -- -D warnings",
+]
+
+[tasks.lint]
+run = [
+  "dprint check --config .dprint.json -- .dprint.json .github docs examples README.md Cargo.toml config.example.toml mise.toml",
+  "sh -n examples/minimal/source/check.sh",
+  "shellcheck -- examples/minimal/source/check.sh",
+  "actionlint -shellcheck=shellcheck",
+]
+
+[tasks.format]
+run = [
+  "dprint fmt --config .dprint.json -- .dprint.json .github docs examples README.md Cargo.toml config.example.toml mise.toml",
+  "cargo fmt --all",
+]

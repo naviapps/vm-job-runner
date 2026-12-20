@@ -1,0 +1,45 @@
+name: VM Runner native checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vm-runner-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    name: Check source and installed CLI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: "2026.12.14"
+          cache: false
+          add_shims_to_path: false
+      - name: Check source and installed CLI
+        run: mise run check
+  windows-helper:
+    name: Check the Windows ARM64 helper
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test and build the reviewed helper
+        shell: pwsh
+        run: ./scripts/build-windows-helper.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: vm-runner-source-pack-arm64
+          path: target/aarch64-pc-windows-msvc/release/vm-runner-source-pack.exe
+          if-no-files-found: error
+          retention-days: 30
