@@ -36,9 +36,9 @@ fn git(root: &Path, arguments: &[&str]) -> String {
             ("GIT_CONFIG_GLOBAL", "/dev/null"),
             ("GIT_CONFIG_NOSYSTEM", "1"),
             ("GIT_ATTR_NOSYSTEM", "1"),
-            ("GIT_AUTHOR_NAME", "VM Runner"),
+            ("GIT_AUTHOR_NAME", "VM Job Runner"),
             ("GIT_AUTHOR_EMAIL", "runner@example.invalid"),
-            ("GIT_COMMITTER_NAME", "VM Runner"),
+            ("GIT_COMMITTER_NAME", "VM Job Runner"),
             ("GIT_COMMITTER_EMAIL", "runner@example.invalid"),
         ])
         .args([

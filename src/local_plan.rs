@@ -380,7 +380,7 @@ impl GuestPaths {
             name.as_str(),
             "GH_TOKEN" | "GITHUB_TOKEN" | "ACTIONS_RUNNER_INPUT_JITCONFIG" | "GIT_CONFIG"
         ) {
-            return Err(format!("{name} is reserved for VM Runner").into());
+            return Err(format!("{name} is reserved for VM Job Runner").into());
         }
         if value.is_null() && config::RESERVED.contains(&name.as_str()) {
             return Ok(());
@@ -422,7 +422,7 @@ impl GuestPaths {
                 None
             }
             _ if config::RESERVED.contains(&name.as_str()) || name.starts_with("GIT_CONFIG_") => {
-                return Err(format!("{name} is reserved for VM Runner").into());
+                return Err(format!("{name} is reserved for VM Job Runner").into());
             }
             _ => None,
         };
@@ -1779,7 +1779,7 @@ fn run_plan(
     finalize(&mut job, cleanup)?;
     let destination = if job.receipt["state"] == "finished" {
         if digest_file(&File::open(exe)?)? != executable_sha256 {
-            return Err("VM Runner executable changed before result publication".into());
+            return Err("VM Job Runner executable changed before result publication".into());
         }
         archive::local_result::publish(&directory, staging.path())?;
         output_root.join(name)

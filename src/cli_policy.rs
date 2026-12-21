@@ -367,14 +367,14 @@ pub(crate) fn launch_native_agent(
     let directory = executable
         .parent()
         .and_then(Path::to_str)
-        .ok_or("Invalid VM Runner installation directory")?;
+        .ok_or("Invalid VM Job Runner installation directory")?;
     let config_path = config_path.canonicalize()?;
     write_agent(
         launch_agent_label(&config),
         vec![
             executable
                 .to_str()
-                .ok_or("VM Runner executable path must be UTF-8")?,
+                .ok_or("VM Job Runner executable path must be UTF-8")?,
             "--config",
             config_path.to_str().ok_or("Config path must be UTF-8")?,
             "serve",

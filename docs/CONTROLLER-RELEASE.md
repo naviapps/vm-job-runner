@@ -83,7 +83,7 @@ verification instructions.
 
 Keep an operator terminal holding the execution lease for the entire stop,
 replace, and bootstrap sequence. Keep the daemon lease free for launchd's new
-process. Run the guard as the launch agent's user with the reviewed VM Runner
+process. Run the guard as the launch agent's user with the reviewed VM Job Runner
 release. It fails if another process owns execution or if GitHub cannot
 establish an idle configured branch queue for enabled
 repositories. It takes only the execution lease, refuses unfinished local or

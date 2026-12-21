@@ -4,8 +4,37 @@ This example checks the same test cases with the system shell on macOS and
 PowerShell on Windows. It needs no additional packages or private dependencies.
 Its JSON result records the guest platform, process architecture and input digest.
 
-Install [VM Runner](../../README.md#install) and
-[configure and probe a VM profile](../../docs/OPERATIONS.md#configuration-and-first-probe).
+Install [VM Job Runner](../../README.md#install) on an Apple Silicon Mac.
+
+## Tart quickstart
+
+Install the [native Tart executable](../../docs/OPERATIONS.md#host-tools).
+Create a new `local.toml` in your current directory with this configuration.
+Adjust `host.tart` if you installed Tart at a different path.
+
+```toml
+[host]
+state = "~/Library/Application Support/vm-runner/state"
+tart_home = "~/.tart"
+tart = "/opt/homebrew/opt/tart/libexec/tart.app/Contents/MacOS/tart"
+
+[profiles.macos-26]
+provider = "tart"
+image = "ghcr.io/cirruslabs/macos-tahoe-xcode@sha256:f8315a2f627daf64ab2c4e11d29a4d267953902a16151ee28fcdd7185927c317"
+os_major = 26
+cpu = 4
+memory = 8192
+```
+
+```sh
+vm-runner --config local.toml preflight --config-only
+```
+
+The first job can download the pinned image. For Windows, use the configuration
+from [Parallels setup](../../docs/OPERATIONS.md#windows-arm64) and skip the Tart setup.
+
+## Prepare the sample project
+
 Use the full lowercase commit SHA from the installation step. The commands fetch
 that commit into a temporary repository and create a new project with the sample files.
 
@@ -19,7 +48,7 @@ example_results="/absolute/path/to/vm-runner-example-results"
   trap 'rm -rf "$sample_source"' EXIT
   git -C "$sample_source" init --quiet --bare --template= --object-format=sha1
   git -C "$sample_source" fetch --depth=1 --no-tags -- \
-    https://github.com/naviapps/vm-runner.git "$vm_runner_revision"
+    https://github.com/naviapps/vm-job-runner.git "$vm_runner_revision"
   fetched_revision=$(git -C "$sample_source" rev-parse --verify 'FETCH_HEAD^{commit}')
   if [ "$fetched_revision" != "$vm_runner_revision" ]; then
     printf '%s\n' 'Set vm_runner_revision to the full commit SHA used for installation.' >&2
@@ -33,7 +62,7 @@ example_results="/absolute/path/to/vm-runner-example-results"
   tar -xf "$sample_archive" -C "$example_project"
   git -C "$example_project" init --initial-branch=main --template=
   git -C "$example_project" -c core.attributesFile=/dev/null add --force .
-  git -C "$example_project" -c user.name="VM Runner Example" \
+  git -C "$example_project" -c user.name="VM Job Runner Example" \
     -c user.email="example@example.invalid" -c commit.gpgSign=false \
     commit -m "Add independent verification sample"
 )
@@ -46,7 +75,7 @@ of the example project, outside controller state.
 ### macOS guest
 
 ```sh
-vm-runner --config /absolute/path/to/local.toml verify-workspace macos-26 \
+vm-runner --config local.toml verify-workspace macos-26 \
   --workspace "$example_project" \
   --results "$example_results" \
   -- /bin/sh check.sh '{artifacts}/sample.json'

@@ -11,7 +11,7 @@ steps, use a [JSON plan](#local-execution-api-and-cli).
 vm-runner --config PATH verify-workspace PROFILE --workspace DIRECTORY --results DIRECTORY [OPTIONS] -- COMMAND [ARGUMENTS ...]
 ```
 
-Select the root of a Git worktree. VM Runner captures tracked files and unignored
+Select the root of a Git worktree. VM Job Runner captures tracked files and unignored
 working files, including dirty edits, without changing HEAD or the index. Exclude
 files using `.gitignore` or the repository's `info/exclude`. Capture ignores system
 and global Git configuration, including a global `core.excludesFile`. Use
@@ -115,7 +115,7 @@ a guest program identify its input and choose where to put results.
 
 | Variable                        | Value                                                                                                                       |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `VM_RUNNER_ARTIFACTS_DIR`       | Job-local output directory collected by VM Runner.                                                                          |
+| `VM_RUNNER_ARTIFACTS_DIR`       | Job-local output directory collected by VM Job Runner.                                                                      |
 | `VM_RUNNER_SOURCE_COMMIT`       | Observed Git HEAD of the source workspace.                                                                                  |
 | `VM_RUNNER_SOURCE_FINGERPRINT`  | Captured file content SHA-256, also recorded as `workspace.source.contentSha256`.                                           |
 | `VM_RUNNER_SOURCE_FILES`        | Absolute path to `.vm-runner-source-files.json`, a version 1 selection with a sorted `files` array of captured POSIX names. |
@@ -135,7 +135,7 @@ fresh run.
 
 An owned Tart acceptance check can run the matching `vm-runner-receipt` executable
 before and after its command. Use a reviewed macOS arm64 executable from the same
-VM Runner revision as the host. Keep it outside the captured source root. Pass
+VM Job Runner revision as the host. Keep it outside the captured source root. Pass
 the exact commit, content SHA-256 and selection SHA-256 from the trusted host plan
 (`commit`, `contentSha256` and `sourceFiles.sha256` in the preview).
 
@@ -186,7 +186,7 @@ Replace the sample URLs and SHAs with the addresses and commits you use.
 ```
 
 Supply an existing local checkout or bare mirror for each URL. Each checkout
-must contain its pinned commit, which can be unpublished. VM Runner exports
+must contain its pinned commit, which can be unpublished. VM Job Runner exports
 the pinned commit and its tree offline, including when the working tree has edits.
 
 ```sh
@@ -342,7 +342,7 @@ credentials stay on the host.
   regular input file with `path`, `bytes` and `sha256`. Pair it with at least one
   Tart step using `stdin: true`. Tart also supports `digestOwnerIdentity: true`
   to hash the owner process identity, which is automatic with `commandInput`.
-- `workspace` for a producer's workspace metadata object. VM Runner copies it
+- `workspace` for a producer's workspace metadata object. VM Job Runner copies it
   into the receipt. Use `context` for project inputs and claims.
 - `receiptChecks` compares top-level receipt fields against an expected `equals`
   value. `probes` runs explicit guest commands before source transfer. A probe has the
@@ -390,7 +390,7 @@ sizes and accepts ordinary files and directories beneath the selected root.
 It refuses links, traversal, sparse files, existing destinations, and names
 that collide after case folding or Unicode normalization.
 Extracted files use private permissions and retain the owner's executable bit.
-Partial captures are discarded. VM Runner retains complete checksummed
+Partial captures are discarded. VM Job Runner retains complete checksummed
 archives and extracted diagnostics. Collection and checkpoint failures still
 lead to ownership-checked cleanup. An uncertain VM identity or incomplete
 cleanup requires the retained recovery receipt and log.
@@ -429,7 +429,7 @@ For a larger upload, set `source.readOnly` to `true` and use a single ordinary
 `0400` file in a caller-owned `0700` directory. The runner exposes that sealed file
 through a read-only Tart directory share and the guest verifies its length and
 SHA-256 before extracting it. Leave `lease.json` at the guest's workspace root
-available for VM Runner. Source transfer records its own timing and failures.
+available for VM Job Runner. Source transfer records its own timing and failures.
 
 To construct a source TAR from selected local files and directories, submit a
 JSON inventory to `vm-runner-receipt --write-tart-trees-v1 MAXIMUM_BYTES` or

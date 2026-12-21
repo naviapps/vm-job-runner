@@ -12,7 +12,7 @@ use std::process::ExitCode;
 
 const PROGRAM: &str = "vm-runner";
 
-/// Run local native verification and trusted Actions in disposable VMs.
+/// VM Job Runner executes project jobs in isolated virtual machines.
 #[derive(Parser)]
 #[command(name = PROGRAM)]
 struct Cli {

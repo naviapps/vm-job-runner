@@ -5,6 +5,7 @@ default-run = "vm-runner"
 edition = "2024"
 license = "MIT"
 publish = false
+repository = "https://github.com/naviapps/vm-job-runner"
 rust-version = "1.99.1"
 description = "Run project commands in isolated VMs and verify their sources, artifacts, and receipts"
 

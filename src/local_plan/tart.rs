@@ -533,7 +533,7 @@ pub(super) fn capture_helper(
     let capture = archive::capture_tart_helper(executable, limit, os_major, file.try_clone()?)?;
     let digest = text(&capture, "sha256")?;
     if digest != executable_sha256 {
-        return Err("VM Runner executable changed during Tart source preflight".into());
+        return Err("VM Job Runner executable changed during Tart source preflight".into());
     }
     file.rewind()?;
     Ok(TartHelper {

@@ -49,24 +49,13 @@ const RECEIPT_PROGRAM: &str = "vm-runner-receipt";
 
 const USAGE: &str = r#"Usage: vm-runner-receipt JOB_OR_RECEIPT [OPTIONS]
        vm-runner-receipt --result-root DIRECTORY [OPTIONS]
-       vm-runner-receipt --list-selected-source-v1 ROOT SELECTION_SHA256
-       vm-runner-receipt --verify-selected-source-v1 ROOT COMMIT CONTENT_SHA256 SELECTION_SHA256 MAXIMUM_BYTES [GENERATED_DIRECTORY ...]
-       vm-runner-receipt --write-source-zip-v1 MAXIMUM_BYTES
-       vm-runner-receipt --install-tart-sources-v1 DIRECTORY EXACT_BYTES SHA256 < SOURCES_ZIP
-       vm-runner-receipt --export-source-git-pack-v1 local ORIGIN_PATH DESTINATION REVISION
-       vm-runner-receipt --export-source-git-pack-v1 github HTTPS_URL DESTINATION REVISION GH_EXECUTABLE
-       vm-runner-receipt --export-source-git-packs-v1 DESTINATION < PLAN_JSON
-       vm-runner-receipt --restore-source-git-pack-v1 MIRROR REVISION SHA256 SIZE [POLICY_JSON] < PACK
-       vm-runner-receipt --restore-tart-source-git-pack-v1 MIRROR REVISION SHA256 OFFSET SIZE POLICY_JSON < SOURCE_TAR
-       vm-runner-receipt --prepare-source-git-checkout-v1 CHECKOUT REVISION SHA256 SIZE POLICY_JSON [PROTECTED_DIRECTORY ...] < PACK
-       vm-runner-receipt --prepare-guest-git-sources-v1 WORKSPACE < PLAN_JSON
-       vm-runner-receipt --validate-committed-git-tree-v1 REPOSITORY REVISION < POLICY_JSON
        vm-runner-receipt snapshot-workspace WORKSPACE [--maximum-bytes BYTES]
        vm-runner-receipt prepare-local-sources WORKSPACE --source-manifest PATH --repository URL=LOCAL_PATH ... --output SOURCES_ZIP
        vm-runner-receipt capture-gzip INPUT OUTPUT MAXIMUM_BYTES IDENTITY_JSON
        vm-runner-receipt restore-gzip INPUT OUTPUT SIZE SHA256
 
-Summarize one existing local VM lease receipt without consulting the runner.
+Summarize one existing local VM lease receipt.
+For source and archive integrations, see docs/LOCAL-VERIFICATION.md.
 
   --expect-commit SHA            Require a recorded workspace Git commit
   --expect-source-sha256 SHA     Require a workspace or uploaded source digest

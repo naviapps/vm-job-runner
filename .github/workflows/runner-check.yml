@@ -1,4 +1,4 @@
-name: Runner lifecycle check
+name: VM Job Runner lifecycle check
 on:
   workflow_dispatch:
     inputs:

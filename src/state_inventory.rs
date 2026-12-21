@@ -250,7 +250,7 @@ fn scan(configured: &Path, selection: Selection, mut target: Target<'_>) -> Chec
     let initial = fstat(state)?;
     require_owner(&initial, selection.diagnostic())?;
     if optional_child(state, "local-job.json")?.is_some() {
-        return Err("Recover the legacy local job with its previous VM Runner version".into());
+        return Err("Recover the legacy local job with its previous VM Job Runner version".into());
     }
 
     match directory_at(state, OsStr::new("jobs")) {

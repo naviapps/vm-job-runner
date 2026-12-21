@@ -38,7 +38,7 @@ The guest checks the leased ZIP's size, digest and members before extraction.
 Windows accepts regular files and directories up to the 64 MiB archive and
 expanded size limits. Use [the source ZIP writer](LOCAL-VERIFICATION.md#local-windows-arm64-acceptance)
 to check selected paths before starting a local plan. It rejects links, path
-escapes, duplicate names, Windows aliases and VM Runner's reserved ownership names.
+escapes, duplicate names, Windows aliases and VM Job Runner's reserved ownership names.
 
 After a lost transfer response, the runner checks the original archive and
 lease. It acknowledges a verified completion. It retries only bounded,

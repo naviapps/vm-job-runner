@@ -1,16 +1,14 @@
-# VM Runner
+# VM Job Runner
 
-Run a project's explicit commands in a Tart macOS VM or a dedicated Parallels
-Windows VM on Apple Silicon. VM Runner handles source transport, isolation,
-artifact collection and cleanup. GitHub Actions can use one-job workers for
-enrolled workflows, with GitHub owning the queue and conclusions. Each project
-owns its build, test and dependency policy. The host controller, source and
-artifact tools, and Windows guest helper are native Rust executables.
+Run a project command in an isolated VM job on Apple Silicon. VM Job Runner
+captures the workspace, starts a Tart macOS clone or restores a dedicated
+Parallels Windows baseline, then retains logs, artifacts and a receipt after
+cleanup. Each project supplies its own build and test commands.
 
 ## Install
 
 Install the host commands on macOS or Linux with rustup and a native linker.
-Set `vm_runner_revision` to a reviewed VM Runner commit and `vm_runner_rust`
+Set `vm_runner_revision` to a reviewed VM Job Runner commit and `vm_runner_rust`
 to the version in that revision's [rust-toolchain](rust-toolchain).
 Adjust `vm_runner_rustup` if your rustup executable is installed elsewhere.
 See [Cargo.toml](Cargo.toml) for the minimum supported Rust version.
@@ -22,7 +20,7 @@ vm_runner_rustup="${CARGO_HOME:-$HOME/.cargo}/bin/rustup"
 vm_runner_installation="/absolute/path/to/vm-runner-installation"
 "$vm_runner_rustup" toolchain install "$vm_runner_rust" --profile minimal
 "$vm_runner_rustup" run "$vm_runner_rust" cargo install --locked \
-  --git https://github.com/naviapps/vm-runner.git \
+  --git https://github.com/naviapps/vm-job-runner.git \
   --rev "$vm_runner_revision" --root "$vm_runner_installation" \
   --bin vm-runner --bin vm-runner-receipt vm-runner
 export PATH="$vm_runner_installation/bin:$PATH"
@@ -36,11 +34,8 @@ executables to the same directory. If Cargo installed an older release under
 the package name `vm-runner-receipt`, add `--force` to replace those binaries
 in the same installation root.
 
-Use `vm-runner` for VM execution and preparing local sources. VM execution needs
-an Apple Silicon macOS host and a VM profile. Use the `vm-runner-receipt`
-companion to inspect saved results or when a source transfer requires its
-versioned commands. Windows guests need the pinned
-[ARM64 helper](docs/OPERATIONS.md#windows-arm64) on the execution host.
+Use `vm-runner` to run jobs on an Apple Silicon macOS host and
+`vm-runner-receipt` to inspect saved results.
 
 ## Verify the installation
 
@@ -55,11 +50,11 @@ This check needs no VM provider, controller state or GitHub access.
 
 ## Run an independent project
 
-Use a provisioned VM profile or [set one up and probe it](docs/OPERATIONS.md#configuration-and-first-probe).
-Start with the [macOS or Windows example](examples/minimal/README.md) to
-run a sample project in the guest and verify its output and receipt. The
-sample uses the guest's built-in shell and runs without GitHub enrollment.
-For your own project, pass its Git worktree and test command to
+Start with the [Tart quickstart](examples/minimal/README.md#tart-quickstart) to
+configure one macOS profile and run the sample project without GitHub enrollment.
+For Windows, [provision a Parallels profile](docs/OPERATIONS.md#windows-arm64)
+and run the [same sample in PowerShell](examples/minimal/README.md#windows-guest).
+For your own project, pass its Git worktree and command to
 [`verify-workspace`](docs/LOCAL-VERIFICATION.md#direct-development-feedback).
 
 ## Documentation
@@ -72,8 +67,6 @@ For your own project, pass its Git worktree and test command to
   [receipt checks](docs/LOCAL-VERIFICATION.md#read-one-local-receipt) and
   [source and archive commands](docs/LOCAL-VERIFICATION.md#source-and-archive-commands)
   for automated runs and offline evidence.
-- [Actions workflows](docs/OPERATIONS.md#workflow-eligibility) for job labels,
-  checkout and artifact retention.
 
 **Host operators**
 
@@ -84,15 +77,18 @@ For your own project, pass its Git worktree and test command to
 - [Controller operation](docs/OPERATIONS.md#operation),
   [Windows recovery](docs/WINDOWS-TRANSPORT.md) and
   [launchd releases and rollback](docs/CONTROLLER-RELEASE.md).
+- [GitHub Actions integration](docs/OPERATIONS.md#workflow-eligibility) for
+  enrolled workflows that need one-job workers. GitHub manages the queue and
+  conclusions.
 
-## Develop VM Runner
+## Develop VM Job Runner
 
 Clone the repository to run source and installed CLI checks on
 macOS or Linux:
 
 ```sh
-git clone https://github.com/naviapps/vm-runner.git
-cd vm-runner
+git clone https://github.com/naviapps/vm-job-runner.git
+cd vm-job-runner
 # Review mise.toml before trusting it.
 mise trust mise.toml
 mise run check
@@ -117,4 +113,4 @@ when preparing a controller release.
 
 ## License
 
-VM Runner is available under the [MIT License](LICENSE).
+VM Job Runner is available under the [MIT License](LICENSE).

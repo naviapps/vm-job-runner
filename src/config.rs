@@ -246,7 +246,7 @@ pub(crate) fn guest_paths(value: Option<&Value>, windows: bool) -> Check<Vec<Str
 fn reject_reserved(environment: &Table) -> Check<()> {
     for name in environment.keys() {
         if RESERVED.contains(&name.to_uppercase().as_str()) {
-            return Err(format!("{name} is reserved for VM Runner").into());
+            return Err(format!("{name} is reserved for VM Job Runner").into());
         }
     }
     Ok(())
@@ -314,7 +314,7 @@ pub(crate) fn guest_env(value: Option<&Value>, windows: bool) -> Check<Table> {
             ]
             .contains(&name.as_str())
         {
-            return Err(format!("{name} is reserved for VM Runner").into());
+            return Err(format!("{name} is reserved for VM Job Runner").into());
         }
     }
     Ok(result)
@@ -328,7 +328,7 @@ pub(crate) fn guest_metadata<const N: usize>(values: [(&str, Value); N]) -> Chec
     for (name, value) in values {
         *result
             .get_mut(name)
-            .ok_or("Use canonical VM Runner names to generate the guest environment")? = value;
+            .ok_or("Use canonical VM Job Runner names to generate the guest environment")? = value;
     }
     Ok(result)
 }

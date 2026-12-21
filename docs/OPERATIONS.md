@@ -9,7 +9,7 @@ switches and rollback, use [Controller releases](CONTROLLER-RELEASE.md).
 
 ### Host tools
 
-Install [VM Runner](../README.md#install) on an Apple Silicon macOS host
+Install [VM Job Runner](../README.md#install) on an Apple Silicon macOS host
 for VM execution. Install the tools for your chosen providers and workflows.
 
 | Use                                          | Host tools                                                                 |
@@ -150,7 +150,7 @@ repositories' selected profiles.
 Use absolute paths or paths starting with `~` for host settings. Host paths
 must stay within their declared directory without parent traversal. To
 read a host path from an environment variable, use the exact TOML value shown
-below and export the variable to an absolute path before running VM Runner
+below and export the variable to an absolute path before running VM Job Runner
 or generating the LaunchAgent.
 
 | Setting                      | TOML string value                      |
@@ -395,7 +395,7 @@ runner. A live owner retains its lease, and a pending Actions receipt
 requires controller recovery. Complete pending recovery with the original controller before upgrading for
 access to its matching receipt and helper formats.
 Recovery checks disk identity and PID/start-time/command identity before stopping
-anything. VM Runner reads the private jobs directory for recovery and queue
+anything. VM Job Runner reads the private jobs directory for recovery and queue
 diagnostics and rejects linked, replaced or conflicting records. Queue reports
 use stable receipt snapshots and bounded owner process observations. Actions
 recovery checks unfinished receipts before cleanup.
@@ -426,7 +426,7 @@ and API budget. Incomplete inventories leave affected jobs queued.
 
 ### Diagnose a queued run
 
-For a run that appears stuck in the queue, use the installed VM Runner
+For a run that appears stuck in the queue, use the installed VM Job Runner
 read-only diagnostic.
 
 ```sh
@@ -531,7 +531,7 @@ base image. The controller transmits a one-job JIT configuration through stdin.
 The official runner clears its environment input before running the job.
 Workflow checkout uses its own `GITHUB_TOKEN`. For cross-repository checkout,
 use an authorized read-only credential or the source archive below. Update a
-runner archive's official URL and SHA-256 together. VM Runner verifies host-cached
+runner archive's official URL and SHA-256 together. VM Job Runner verifies host-cached
 archives against the configured digest and repairs a mismatched cache with a
 verified download. An interrupted download or a mismatched replacement leaves the
 existing cache file in place.
@@ -727,7 +727,7 @@ owner. The controller keeps the system awake for the lifetime of a job. For
 offline Git source delivery, install
 [Git for Windows](https://gitforwindows.org/) and set `git` to the executable's
 absolute path. Build the native ARM64 guest helper from the same reviewed
-VM Runner revision. From that checkout on Windows ARM64, use PowerShell 7.4 or
+VM Job Runner revision. From that checkout on Windows ARM64, use PowerShell 7.4 or
 later with `rustup` and the ARM64 MSVC build tools installed. The controller
 uses PowerShell for guest transport and the helper for native runner supervision,
 local commands, source ZIP transfer, and artifact collection.
@@ -740,22 +740,22 @@ local commands, source ZIP transfer, and artifact collection.
 runs the helper tests, builds `target/aarch64-pc-windows-msvc/release/vm-runner-source-pack.exe`,
 checks its protocol, and prints its lowercase SHA-256.
 
-The [source checks](https://github.com/naviapps/vm-runner/actions/workflows/check.yml)
+The [source checks](https://github.com/naviapps/vm-job-runner/actions/workflows/check.yml)
 run the same script and retain the tested ARM64 helper for successful main pushes.
 Verify that the run's event is `push`, its head SHA is the reviewed revision,
 and its conclusion is `success`. Download only the artifact from that run and
 compare the local SHA-256 with the hash in its Windows helper build log.
 
 ```sh
-gh run view --repo naviapps/vm-runner RUN_ID --json event,headSha,conclusion
-gh run download --repo naviapps/vm-runner RUN_ID --name vm-runner-source-pack-arm64 \
+gh run view --repo naviapps/vm-job-runner RUN_ID --json event,headSha,conclusion
+gh run download --repo naviapps/vm-job-runner RUN_ID --name vm-runner-source-pack-arm64 \
   --dir /absolute/path/to/new-helper-directory
 shasum -a 256 /absolute/path/to/new-helper-directory/vm-runner-source-pack.exe
 ```
 
 Copy the reviewed executable to the controller. Set
 `host.windows_source_helper` to its absolute path and
-`host.windows_source_helper_sha256` to its lowercase SHA-256. VM Runner
+`host.windows_source_helper_sha256` to its lowercase SHA-256. VM Job Runner
 validates the native ARM64 executable and digest while capturing the exact
 bytes for transfer before acquiring the Windows worker. The guest checks the
 protocol before using the helper. With the example profile, create empty

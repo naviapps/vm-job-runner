@@ -152,7 +152,7 @@ pub(crate) fn visit_windows_zip<R: Read + Seek>(
     let mut total = 0u64;
     for index in 0..archive.len() {
         let entry = archive.by_index_raw(index).map_err(&invalid)?;
-        // VM Runner archives have one spelling per member, directly in the ZIP header.
+        // VM Job Runner archives have one spelling per member, directly in the ZIP header.
         if entry
             .extra_data_fields()
             .any(|field| matches!(field, zip::ExtraField::UnicodePath(_)))
