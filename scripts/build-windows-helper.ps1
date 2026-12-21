@@ -26,8 +26,8 @@ try {
 
     $helper = (Resolve-Path -LiteralPath "target/$target/release/vm-job-runner-source-pack.exe").Path
     $protocol = & $helper --source-pack-protocol
-    if ($protocol -isnot [string] -or $protocol -cne '12') {
-        throw 'Expected Windows helper protocol 12'
+    if ($protocol -isnot [string] -or $protocol -cne '13') {
+        throw 'Expected Windows helper protocol 13'
     }
     (Get-FileHash -Algorithm SHA256 -LiteralPath $helper).Hash.ToLowerInvariant()
 }
