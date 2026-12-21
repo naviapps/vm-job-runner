@@ -35,6 +35,7 @@ jobs:
     env:
       PROFILE: ${{ inputs.profile }}
       BEHAVIOR: ${{ inputs.behavior }}
+      MISE_ENABLE_TOOLS: rust
     steps:
       - name: Verify native, isolated guest execution
         if: runner.os == 'macOS'
@@ -74,15 +75,15 @@ jobs:
         if: env.BEHAVIOR == 'success'
         with:
           persist-credentials: false
-      - name: Install VM Runner check tools
+      - name: Install the pinned Rust toolchain
         if: env.BEHAVIOR == 'success' && runner.os == 'macOS'
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: "2026.12.14"
           cache: false
           add_shims_to_path: false
-      - name: Check the VM Runner source
+      - name: Check Rust on macOS
         if: env.BEHAVIOR == 'success' && runner.os == 'macOS'
         env:
           MISE_AUTO_INSTALL: "0"
-        run: mise run check
+        run: mise run check-rust

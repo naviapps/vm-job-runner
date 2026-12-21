@@ -639,9 +639,13 @@ Before dispatching, confirm the host owner has authorized the selected profile
 and that the controller can take the execution lease. A Windows profile must
 refer to the designated VM and its clean baseline. Use the success case to
 verify normal execution, the failure case to observe the guest's nonzero exit,
-and the wait case to observe cancellation after the job has started. Check
-both the GitHub conclusion and the controller receipt for runner deregistration
-and VM cleanup. For an unfinished receipt, follow the
+and the wait case to observe cancellation after the job has started. The macOS
+success case also runs the Rust checks, including the installed CLI fixture.
+[Source CI](../.github/workflows/check.yml) covers documentation, shell and
+workflow lint.
+
+Check both the GitHub conclusion and the controller receipt for runner
+deregistration and VM cleanup. For an unfinished receipt, follow the
 [interrupted-job recovery procedure](#start-and-recover-the-controller).
 
 ## Platform boundary
