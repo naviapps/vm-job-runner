@@ -131,18 +131,15 @@ fn prepare(
     }
     let plan = LocalSourcePlan::read(&workspace, manifest, origins)?;
 
-    let (_, temporary) = staging::create(&parent, ".local-sources-", name, |leaf| {
+    let (_, scratch_name) = staging::create(&parent, ".local-sources-", name, |leaf| {
         mkdirat(&directory, leaf, Mode::RWXU).map_err(Into::into)
     })?;
-    let scratch: &Path = &temporary;
-    let scratch_name = scratch
-        .file_name()
-        .ok_or("Expected a source staging directory")?;
+    let scratch = parent.join(&scratch_name);
     let staged_directory: File =
-        openat(&directory, scratch_name, DIRECTORY_FLAGS, Mode::empty())?.into();
+        openat(&directory, &scratch_name, DIRECTORY_FLAGS, Mode::empty())?.into();
     require_private_directory(&staged_directory)?;
     let stage = StagedSourceZip {
-        parent: scratch,
+        parent: &scratch,
         directory: staged_directory,
         name: OsStr::new("pending"),
     };
@@ -170,7 +167,7 @@ fn prepare(
     })();
     let cleanup = recheck_parent()
         .and_then(|()| stage.recheck_directory())
-        .and_then(|()| Ok(fs::remove_dir_all(scratch)?));
+        .and_then(|()| Ok(fs::remove_dir_all(&scratch)?));
     result.and_then(|published| cleanup.map(|()| published))
 }
 

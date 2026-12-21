@@ -95,7 +95,7 @@ pub(crate) fn write_receipt(
     let (parent, name) = directory_and_name(path)?;
     let directory = open_directory(parent)?;
     let initial = fstat(&directory)?;
-    let (mut staged, staged_path) = staging::create(parent, ".vm-runner-receipt-", name, |leaf| {
+    let (mut staged, staged_name) = staging::create(parent, ".vm-runner-receipt-", name, |leaf| {
         Ok(File::from(openat(
             &directory,
             leaf,
@@ -103,7 +103,6 @@ pub(crate) fn write_receipt(
             Mode::from_raw_mode(0o600),
         )?))
     })?;
-    let staged_name = staged_path.file_name().expect("temporary receipt filename");
     let published = (|| {
         {
             let mut output = BufWriter::new(&mut staged);
@@ -113,11 +112,11 @@ pub(crate) fn write_receipt(
         }
         staged.sync_all()?;
         same_directory(&initial, parent)?;
-        renameat(&directory, staged_name, &directory, name)?;
+        renameat(&directory, &staged_name, &directory, name)?;
         Ok(())
     })();
     if let Err(error) = published {
-        unlinkat(&directory, staged_name, AtFlags::empty())?;
+        unlinkat(&directory, &staged_name, AtFlags::empty())?;
         return Err(error);
     }
     sync(&directory)?;

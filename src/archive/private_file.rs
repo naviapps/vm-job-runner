@@ -24,10 +24,9 @@ pub(super) fn publish<T>(
         .into());
     }
 
-    let (mut staged, staged_path) = staging::create(parent, ".vm-runner-output-", name, |leaf| {
+    let (mut staged, staged_name) = staging::create(parent, ".vm-runner-output-", name, |leaf| {
         new_private_file(&directory, leaf)
     })?;
-    let staged_name = staged_path.file_name().expect("temporary filename");
     let result = (|| {
         let value = write(&mut staged)?;
         fchmod(&staged, mode)?;
@@ -47,7 +46,7 @@ pub(super) fn publish<T>(
         }
         renameat_with(
             &directory,
-            staged_name,
+            &staged_name,
             &directory,
             name,
             RenameFlags::NOREPLACE,
@@ -55,7 +54,7 @@ pub(super) fn publish<T>(
         Ok((value, staged))
     })();
     if result.is_err() {
-        unlinkat(&directory, staged_name, AtFlags::empty())?;
+        unlinkat(&directory, &staged_name, AtFlags::empty())?;
     }
     result
 }
