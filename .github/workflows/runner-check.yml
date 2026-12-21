@@ -35,7 +35,6 @@ jobs:
     env:
       PROFILE: ${{ inputs.profile }}
       BEHAVIOR: ${{ inputs.behavior }}
-      MISE_ENABLE_TOOLS: rust
     steps:
       - name: Verify native, isolated guest execution
         if: runner.os == 'macOS'

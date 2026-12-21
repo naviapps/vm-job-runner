@@ -102,11 +102,12 @@ Use `mise exec -- cargo run --locked -- --help` for the main CLI from
 a checkout. Run the companion with `--bin vm-runner-receipt`.
 
 [Source CI](.github/workflows/check.yml) runs the checks with the tools pinned
-in [mise.toml](mise.toml). Use `mise run lint` for docs, examples and workflows,
-`mise run check-rust` for Rust, and `mise run check-package` for the installed
-CLI fixture. Use `mise run format` to format changes. The fixtures need no VM
-or controller configuration. The [native lifecycle check](docs/OPERATIONS.md#native-lifecycle-check)
-runs on an authorized dedicated worker.
+in [mise.toml](mise.toml). The document and workflow tools are loaded only for
+`mise run lint` and `mise run format`. `mise run check-rust` includes the
+installed CLI fixture. Use `mise run check-package` to run just that fixture.
+The fixtures need no VM or controller configuration. The
+[native lifecycle check](docs/OPERATIONS.md#native-lifecycle-check) runs on an
+authorized dedicated worker.
 
 ### Build distributions
 

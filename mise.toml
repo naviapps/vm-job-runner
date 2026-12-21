@@ -3,9 +3,9 @@ rust = { version = "1.100.1", profile = "minimal", components = "rustfmt,clippy"
   "macos",
   "linux",
 ] }
-actionlint = "1.7.12"
-shellcheck = "0.12.0"
-dprint = "0.67.1"
+
+[vars]
+dprint_version = "0.67.1"
 
 [tasks.check]
 description = "Check the source, lifecycle boundaries, and installed CLI"
@@ -15,7 +15,7 @@ run = [
 ]
 
 [tasks.check-package]
-description = "Check both native executables in an isolated installation"
+description = "Run the installed CLI fixture"
 run = "cargo test --locked --test native_cli"
 
 [tasks.check-rust]
@@ -34,7 +34,13 @@ run = [
   "actionlint -shellcheck=shellcheck",
 ]
 
+[tasks.lint.tools]
+actionlint = "1.7.12"
+dprint = "{{ vars.dprint_version }}"
+shellcheck = "0.12.0"
+
 [tasks.format]
+tools.dprint = "{{ vars.dprint_version }}"
 run = [
   "dprint fmt --config .dprint.json -- .dprint.json .github docs examples README.md Cargo.toml config.example.toml mise.toml",
   "cargo fmt --all",
