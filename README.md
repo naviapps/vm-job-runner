@@ -12,14 +12,17 @@ artifact tools, and Windows guest helper are native Rust executables.
 Install the host commands on macOS or Linux with rustup and a native linker.
 Set `vm_runner_revision` to a reviewed VM Runner commit and `vm_runner_rust`
 to the version in that revision's [rust-toolchain](rust-toolchain).
+Adjust `vm_runner_rustup` if your rustup executable is installed elsewhere.
 See [Cargo.toml](Cargo.toml) for the minimum supported Rust version.
 
 ```sh
 vm_runner_revision=FULL_COMMIT_SHA
 vm_runner_rust=PINNED_RUST_VERSION
+vm_runner_rustup="${CARGO_HOME:-$HOME/.cargo}/bin/rustup"
 vm_runner_installation="/absolute/path/to/vm-runner-installation"
-rustup toolchain install "$vm_runner_rust" --profile minimal
-cargo +"$vm_runner_rust" install --locked --git https://github.com/naviapps/vm-runner.git \
+"$vm_runner_rustup" toolchain install "$vm_runner_rust" --profile minimal
+"$vm_runner_rustup" run "$vm_runner_rust" cargo install --locked \
+  --git https://github.com/naviapps/vm-runner.git \
   --rev "$vm_runner_revision" --root "$vm_runner_installation" \
   --bin vm-runner --bin vm-runner-receipt vm-runner
 export PATH="$vm_runner_installation/bin:$PATH"
