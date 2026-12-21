@@ -8,8 +8,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
-const RUNNER: &str = env!("CARGO_BIN_EXE_vm-runner");
-const RECEIPT: &str = env!("CARGO_BIN_EXE_vm-runner-receipt");
+const RUNNER: &str = env!("CARGO_BIN_EXE_vm-job-runner");
+const RECEIPT: &str = env!("CARGO_BIN_EXE_vm-job-runner-receipt");
 
 fn runner(root: &Path, arguments: &[&str]) -> Command {
     let mut command = Command::new(RUNNER);
@@ -114,7 +114,10 @@ fn native_launch_agent_uses_its_executable_and_explicit_environment() {
     assert_eq!(agent["EnvironmentVariables"].as_object().unwrap().len(), 2);
     assert_eq!(
         agent["StandardOutPath"],
-        json!(root.path().join("Library/Logs/vm-runner/controller.log"))
+        json!(
+            root.path()
+                .join("Library/Logs/vm-job-runner/controller.log")
+        )
     );
     assert!(!root.path().join("state").exists());
 }
@@ -126,8 +129,8 @@ fn native_host_operations_work_with_only_the_bundled_binaries() {
     let outside = root.path().join("outside");
     fs::create_dir_all(&installation).unwrap();
     fs::create_dir(&outside).unwrap();
-    let executable = installation.join("vm-runner");
-    let receipt = installation.join("vm-runner-receipt");
+    let executable = installation.join("vm-job-runner");
+    let receipt = installation.join("vm-job-runner-receipt");
     fs::copy(RUNNER, &executable).unwrap();
     fs::copy(RECEIPT, &receipt).unwrap();
     let config = root.path().join("config.toml");
@@ -151,7 +154,10 @@ fn native_host_operations_work_with_only_the_bundled_binaries() {
     let help = call(&["--help"]);
     assert!(help.status.success());
     assert!(String::from_utf8_lossy(&help.stdout).contains("verify-workspace"));
-    for (binary, name) in [(&executable, "vm-runner"), (&receipt, "vm-runner-receipt")] {
+    for (binary, name) in [
+        (&executable, "vm-job-runner"),
+        (&receipt, "vm-job-runner-receipt"),
+    ] {
         for subcommand in ["snapshot-workspace", "prepare-local-sources"] {
             let help = installed(binary)
                 .args([subcommand, "--help"])

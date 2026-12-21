@@ -44,15 +44,15 @@ use std::process::ExitCode;
 
 pub(crate) type Check<T> = Result<T, Box<dyn Error>>;
 
-const HOST_ARCHIVE_PROTOCOL: &str = "57";
-const RECEIPT_PROGRAM: &str = "vm-runner-receipt";
+const HOST_ARCHIVE_PROTOCOL: &str = "58";
+const RECEIPT_PROGRAM: &str = "vm-job-runner-receipt";
 
-const USAGE: &str = r#"Usage: vm-runner-receipt JOB_OR_RECEIPT [OPTIONS]
-       vm-runner-receipt --result-root DIRECTORY [OPTIONS]
-       vm-runner-receipt snapshot-workspace WORKSPACE [--maximum-bytes BYTES]
-       vm-runner-receipt prepare-local-sources WORKSPACE --source-manifest PATH --repository URL=LOCAL_PATH ... --output SOURCES_ZIP
-       vm-runner-receipt capture-gzip INPUT OUTPUT MAXIMUM_BYTES IDENTITY_JSON
-       vm-runner-receipt restore-gzip INPUT OUTPUT SIZE SHA256
+const USAGE: &str = r#"Usage: vm-job-runner-receipt JOB_OR_RECEIPT [OPTIONS]
+       vm-job-runner-receipt --result-root DIRECTORY [OPTIONS]
+       vm-job-runner-receipt snapshot-workspace WORKSPACE [--maximum-bytes BYTES]
+       vm-job-runner-receipt prepare-local-sources WORKSPACE --source-manifest PATH --repository URL=LOCAL_PATH ... --output SOURCES_ZIP
+       vm-job-runner-receipt capture-gzip INPUT OUTPUT MAXIMUM_BYTES IDENTITY_JSON
+       vm-job-runner-receipt restore-gzip INPUT OUTPUT SIZE SHA256
 
 Summarize one existing local VM lease receipt.
 For source and archive integrations, see docs/LOCAL-VERIFICATION.md.

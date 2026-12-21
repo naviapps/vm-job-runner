@@ -1004,7 +1004,7 @@ mod test_support {
                 .unwrap()
                 .as_nanos();
             let path = std::env::temp_dir().join(format!(
-                "vm-runner-archive-test-{}-{stamp}-{sequence}",
+                "vm-job-runner-archive-test-{}-{stamp}-{sequence}",
                 std::process::id(),
             ));
             fs::create_dir(&path).unwrap();

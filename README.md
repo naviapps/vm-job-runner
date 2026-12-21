@@ -8,41 +8,39 @@ cleanup. Each project supplies its own build and test commands.
 ## Install
 
 Install the host commands on macOS or Linux with rustup and a native linker.
-Set `vm_runner_revision` to a reviewed VM Job Runner commit and `vm_runner_rust`
+Set `vm_job_runner_revision` to a reviewed VM Job Runner commit and `vm_job_runner_rust`
 to the version in that revision's [rust-toolchain](rust-toolchain).
-Adjust `vm_runner_rustup` if your rustup executable is installed elsewhere.
+Adjust `vm_job_runner_rustup` if your rustup executable is installed elsewhere.
 See [Cargo.toml](Cargo.toml) for the minimum supported Rust version.
 
 ```sh
-vm_runner_revision=FULL_COMMIT_SHA
-vm_runner_rust=PINNED_RUST_VERSION
-vm_runner_rustup="${CARGO_HOME:-$HOME/.cargo}/bin/rustup"
-vm_runner_installation="/absolute/path/to/vm-runner-installation"
-"$vm_runner_rustup" toolchain install "$vm_runner_rust" --profile minimal
-"$vm_runner_rustup" run "$vm_runner_rust" cargo install --locked \
+vm_job_runner_revision=FULL_COMMIT_SHA
+vm_job_runner_rust=PINNED_RUST_VERSION
+vm_job_runner_rustup="${CARGO_HOME:-$HOME/.cargo}/bin/rustup"
+vm_job_runner_installation="/absolute/path/to/vm-job-runner-installation"
+"$vm_job_runner_rustup" toolchain install "$vm_job_runner_rust" --profile minimal
+"$vm_job_runner_rustup" run "$vm_job_runner_rust" cargo install --locked \
   --git https://github.com/naviapps/vm-job-runner.git \
-  --rev "$vm_runner_revision" --root "$vm_runner_installation" \
-  --bin vm-runner --bin vm-runner-receipt vm-runner
-export PATH="$vm_runner_installation/bin:$PATH"
-vm-runner --help
-vm-runner-receipt --help
+  --rev "$vm_job_runner_revision" --root "$vm_job_runner_installation" \
+  --bin vm-job-runner --bin vm-job-runner-receipt vm-job-runner
+export PATH="$vm_job_runner_installation/bin:$PATH"
+vm-job-runner --help
+vm-job-runner-receipt --help
 ```
 
 For later sessions, keep the installation's `bin` on `PATH` or call the
 executables by absolute path. For offline installations, copy both verified
-executables to the same directory. If Cargo installed an older release under
-the package name `vm-runner-receipt`, add `--force` to replace those binaries
-in the same installation root.
+executables to the same directory.
 
-Use `vm-runner` to run jobs on an Apple Silicon macOS host and
-`vm-runner-receipt` to inspect saved results.
+Use `vm-job-runner` to run jobs on an Apple Silicon macOS host and
+`vm-job-runner-receipt` to inspect saved results.
 
 ## Verify the installation
 
 Validate the bundled configuration on macOS or Linux before provisioning a VM.
 
 ```sh
-vm-runner config-example | vm-runner --config /dev/stdin preflight --config-only
+vm-job-runner config-example | vm-job-runner --config /dev/stdin preflight --config-only
 ```
 
 The command prints JSON listing the example profile and repository names.
@@ -95,7 +93,7 @@ mise run check
 ```
 
 Use `mise exec -- cargo run --locked -- --help` for the main CLI from
-a checkout. Run the companion with `--bin vm-runner-receipt`.
+a checkout. Run the companion with `--bin vm-job-runner-receipt`.
 
 [Source CI](.github/workflows/check.yml) runs the checks with the tools pinned
 in [mise.toml](mise.toml). `mise run lint` uses Arbitre and ShellCheck for offline

@@ -24,7 +24,7 @@ use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 
 const SELECTION_LIMIT: usize = 16 * 1024 * 1024;
-const SELECTION_NAME: &str = ".vm-runner-source-files.json";
+const SELECTION_NAME: &str = ".vm-job-runner-source-files.json";
 
 #[derive(Serialize, PartialEq, Eq)]
 struct CapturedMember {

@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: vm-runner-check-${{ github.ref }}
+  group: vm-job-runner-check-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   check:
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
-          name: vm-runner-source-pack-arm64
-          path: target/aarch64-pc-windows-msvc/release/vm-runner-source-pack.exe
+          name: vm-job-runner-source-pack-arm64
+          path: target/aarch64-pc-windows-msvc/release/vm-job-runner-source-pack.exe
           if-no-files-found: error
           retention-days: 30

@@ -10,7 +10,7 @@ use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-const PROGRAM: &str = "vm-runner";
+const PROGRAM: &str = "vm-job-runner";
 
 /// VM Job Runner executes project jobs in isolated virtual machines.
 #[derive(Parser)]

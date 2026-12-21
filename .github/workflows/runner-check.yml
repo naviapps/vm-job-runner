@@ -15,11 +15,11 @@ on:
       runner_label:
         description: Controller host.runner_label
         type: string
-        default: vm-runner
+        default: vm-job-runner
       run_label_prefix:
         description: Controller host.run_label_prefix
         type: string
-        default: vm-runner-run
+        default: vm-job-runner-run
 permissions:
   contents: read
 jobs:

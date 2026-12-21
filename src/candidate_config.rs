@@ -185,7 +185,7 @@ fn persist_new(contents: &[u8], destination: &Path) -> Check<()> {
         .parent()
         .ok_or("Missing candidate configuration output parent")?;
     let mut pending = tempfile::Builder::new()
-        .prefix(".vm-runner-candidate-")
+        .prefix(".vm-job-runner-candidate-")
         .permissions(fs::Permissions::from_mode(0o600))
         .tempfile_in(parent)?;
     pending.write_all(contents)?;

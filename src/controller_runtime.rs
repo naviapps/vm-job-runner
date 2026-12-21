@@ -342,7 +342,7 @@ pub(crate) fn recovery_evidence(
 }
 
 fn valid_job_name(name: &str) -> bool {
-    name.strip_prefix("vm-runner-")
+    name.strip_prefix("vm-job-runner-")
         .is_some_and(|suffix| receipt::local_job_lease(name) == Some(suffix))
 }
 

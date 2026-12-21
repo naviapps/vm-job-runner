@@ -246,7 +246,7 @@ impl Context {
         if let Some(share) = &self.source_share {
             tart_host::empty_share(share)?;
             arguments.push(format!(
-                "--dir=vm-runner-input:{}:ro",
+                "--dir=vm-job-runner-input:{}:ro",
                 share.to_str().ok_or("Invalid Tart source share path")?
             ));
         }
@@ -260,7 +260,7 @@ impl Context {
         for argument in extra {
             let argument = text(argument)?;
             if let Some(path) = argument
-                .strip_prefix("--dir=vm-runner-input:")
+                .strip_prefix("--dir=vm-job-runner-input:")
                 .and_then(|value| value.strip_suffix(":ro"))
             {
                 if share || network {
@@ -588,7 +588,7 @@ mod tests {
         assert_eq!(arguments[0], "run");
         assert_eq!(
             arguments[6],
-            format!("--dir=vm-runner-input:{}:ro", share.display())
+            format!("--dir=vm-job-runner-input:{}:ro", share.display())
         );
         fs::write(share.join("existing"), b"data")?;
         assert!(context.prepare_start().is_err());

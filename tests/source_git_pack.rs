@@ -47,7 +47,7 @@ impl Fixture {
     fn new() -> Self {
         static ID: AtomicUsize = AtomicUsize::new(0);
         let root = std::env::temp_dir().canonicalize().unwrap().join(format!(
-            "vm-runner-git-pack-{}-{}",
+            "vm-job-runner-git-pack-{}-{}",
             std::process::id(),
             ID.fetch_add(1, Ordering::Relaxed),
         ));
@@ -138,7 +138,7 @@ impl Fixture {
         size: usize,
         policy: Option<&str>,
     ) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_vm-runner-receipt"))
+        Command::new(env!("CARGO_BIN_EXE_vm-job-runner-receipt"))
             .arg("--restore-source-git-pack-v1")
             .arg(mirror)
             .args([revision, sha256, &size.to_string()])
@@ -149,7 +149,7 @@ impl Fixture {
     }
 
     fn export(&self, destination: &Path, revision: &str) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_vm-runner-receipt"))
+        Command::new(env!("CARGO_BIN_EXE_vm-job-runner-receipt"))
             .args(["--export-source-git-pack-v1", "local"])
             .arg(&self.repository)
             .arg(destination)
@@ -159,7 +159,7 @@ impl Fixture {
     }
 
     fn export_batch(&self, destination: &Path, plan: Value) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_vm-runner-receipt"))
+        Command::new(env!("CARGO_BIN_EXE_vm-job-runner-receipt"))
             .arg("--export-source-git-packs-v1")
             .arg(destination)
             .stdin(self.stage(&serde_json::to_vec(&plan).unwrap()))
@@ -176,7 +176,7 @@ impl Fixture {
     }
 
     fn install_tart(&self, directory: &Path, archive: &[u8], size: usize, digest: &str) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_vm-runner-receipt"))
+        Command::new(env!("CARGO_BIN_EXE_vm-job-runner-receipt"))
             .arg("--install-tart-sources-v1")
             .arg(directory)
             .args([size.to_string().as_str(), digest])
@@ -196,7 +196,7 @@ impl Fixture {
 
     fn prepare_checkout(&self, path: &Path, policy: &str, protected: &[&str]) -> Command {
         let pack = self.export_fixture_pack();
-        let mut command = Command::new(env!("CARGO_BIN_EXE_vm-runner-receipt"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_vm-job-runner-receipt"));
         command
             .arg("--prepare-source-git-checkout-v1")
             .arg(path)
@@ -472,11 +472,11 @@ fn rejects_invalid_export_inputs_and_cleans_staging() {
     assert!(missing.stdout.is_empty());
     assert_eq!(
         missing.stderr,
-        b"vm-runner-receipt: Source Git fetch failed\n"
+        b"vm-job-runner-receipt: Source Git fetch failed\n"
     );
     assert_eq!(fixture.staging.read_dir().unwrap().count(), 0);
 
-    let foreign = Command::new(env!("CARGO_BIN_EXE_vm-runner-receipt"))
+    let foreign = Command::new(env!("CARGO_BIN_EXE_vm-job-runner-receipt"))
         .args(["--export-source-git-pack-v1", "github", "file:///dev/null"])
         .arg(&destination)
         .args([fixture.revision.as_str(), "/usr/bin/false"])
@@ -647,7 +647,7 @@ fn restores_a_bounded_archive_pack_only_after_committed_tree_validation() {
     input.seek(SeekFrom::Start(5)).unwrap();
     let policy = r#"{"label":"Fixture"}"#;
     let restore = |start: u64, size: u64, revision: &str, digest: &str, policy: &str| {
-        Command::new(env!("CARGO_BIN_EXE_vm-runner-receipt"))
+        Command::new(env!("CARGO_BIN_EXE_vm-job-runner-receipt"))
             .arg("--restore-tart-source-git-pack-v1")
             .arg(&mirror)
             .args([
@@ -857,7 +857,7 @@ const POLICY: &str = r#"{
 }"#;
 
 fn prepare_guest_sources(fixture: &Fixture, root: &Path, plan: &Value) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_vm-runner-receipt"))
+    Command::new(env!("CARGO_BIN_EXE_vm-job-runner-receipt"))
         .arg("--prepare-guest-git-sources-v1")
         .arg(root)
         .env("GIT_DIR", fixture.repository.join(".git"))
@@ -1130,7 +1130,7 @@ fn discards_prepared_checkout_with_a_mismatched_pack_digest() {
     fs::create_dir_all(&artifacts).unwrap();
     fs::write(artifacts.join("retained"), b"protected").unwrap();
 
-    let output = Command::new(env!("CARGO_BIN_EXE_vm-runner-receipt"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vm-job-runner-receipt"))
         .arg("--prepare-source-git-checkout-v1")
         .arg(&checkout)
         .args([

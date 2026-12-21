@@ -113,7 +113,7 @@ fn unexpected_git(_: &Path, _: &Path, _: &str, _: Instant, _: bool) -> Check<Vec
 
 #[test]
 fn setup_watchdog_terminates_a_blocked_read() {
-    const CHILD: &str = "VM_RUNNER_TEST_SOURCE_SETUP_WATCHDOG_CHILD";
+    const CHILD: &str = "VM_JOB_RUNNER_TEST_SOURCE_SETUP_WATCHDOG_CHILD";
     if std::env::var_os(CHILD).is_some() {
         start_setup_watchdog(Instant::now() + Duration::from_millis(100)).unwrap();
         io::stdin().read_exact(&mut [0]).unwrap();

@@ -228,7 +228,7 @@ pub(crate) fn prepare_checkout(
         Err(_) => return Err(EXPECTED_CHECKOUT.into()),
     };
     let staging = tempfile::Builder::new()
-        .prefix(".vm-runner-source-")
+        .prefix(".vm-job-runner-source-")
         .permissions(Permissions::from_mode(0o700))
         .tempdir_in(parent)?;
     let stage = private_directory(staging.path())?;

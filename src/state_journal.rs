@@ -95,14 +95,15 @@ pub(crate) fn write_receipt(
     let (parent, name) = directory_and_name(path)?;
     let directory = open_directory(parent)?;
     let initial = fstat(&directory)?;
-    let (mut staged, staged_name) = staging::create(parent, ".vm-runner-receipt-", name, |leaf| {
-        Ok(File::from(openat(
-            &directory,
-            leaf,
-            OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC,
-            Mode::from_raw_mode(0o600),
-        )?))
-    })?;
+    let (mut staged, staged_name) =
+        staging::create(parent, ".vm-job-runner-receipt-", name, |leaf| {
+            Ok(File::from(openat(
+                &directory,
+                leaf,
+                OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+                Mode::from_raw_mode(0o600),
+            )?))
+        })?;
     let published = (|| {
         {
             let mut output = BufWriter::new(&mut staged);

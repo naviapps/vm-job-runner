@@ -16,13 +16,13 @@ and job data outside the release archive.
 
 ## Build host executables
 
-Set `vm_runner_revision` to the full commit SHA of the reviewed source. From a
+Set `vm_job_runner_revision` to the full commit SHA of the reviewed source. From a
 checkout of that revision, build both host executables from a clean export.
 
 ```sh
-vm_runner_source=$(mktemp -d)
-git archive "$vm_runner_revision" | tar -xf - -C "$vm_runner_source"
-mise exec -- cargo build --locked --release --bins --manifest-path "$vm_runner_source/Cargo.toml"
+vm_job_runner_source=$(mktemp -d)
+git archive "$vm_job_runner_revision" | tar -xf - -C "$vm_job_runner_source"
+mise exec -- cargo build --locked --release --bins --manifest-path "$vm_job_runner_source/Cargo.toml"
 ```
 
 Keep the executables' SHA-256 digests with the source revision. For Windows jobs,
@@ -33,29 +33,29 @@ the [Windows ARM64 instructions](OPERATIONS.md#windows-arm64).
 ## Stage and identify the release
 
 On the execution host, set
-`host_runner` and `host_companion` to the absolute paths of `vm-runner` and
-`vm-runner-receipt`, their reviewed digests in `host_runner_sha256` and
+`host_runner` and `host_companion` to the absolute paths of `vm-job-runner` and
+`vm-job-runner-receipt`, their reviewed digests in `host_runner_sha256` and
 `host_companion_sha256`, the full commit ID in `commit`, and the absolute path
 of the private host configuration in `config`.
 
 ```sh
 set -eu
 umask 077
-releases="$HOME/Library/Application Support/vm-runner/controller-releases"
+releases="$HOME/Library/Application Support/vm-job-runner/controller-releases"
 release="$releases/$commit"
 launch_dir="$HOME/Library/LaunchAgents"
-mkdir -p "$releases" "$launch_dir" "$HOME/Library/Logs/vm-runner"
+mkdir -p "$releases" "$launch_dir" "$HOME/Library/Logs/vm-job-runner"
 printf '%s  %s\n' "$host_runner_sha256" "$host_runner" | shasum -a 256 -c -
 printf '%s  %s\n' "$host_companion_sha256" "$host_companion" | shasum -a 256 -c -
 mkdir "$release"
 mkdir "$release/bin"
-install -m 755 "$host_runner" "$release/bin/vm-runner"
-install -m 755 "$host_companion" "$release/bin/vm-runner-receipt"
-printf '%s  %s\n' "$host_runner_sha256" "$release/bin/vm-runner" | shasum -a 256 -c -
-printf '%s  %s\n' "$host_companion_sha256" "$release/bin/vm-runner-receipt" | shasum -a 256 -c -
-"$release/bin/vm-runner" --config "$config" preflight --config-only
-staged_plist=$(mktemp "$launch_dir/.vm-runner-stage.XXXXXX")
-"$release/bin/vm-runner" --config "$config" launch-agent >"$staged_plist"
+install -m 755 "$host_runner" "$release/bin/vm-job-runner"
+install -m 755 "$host_companion" "$release/bin/vm-job-runner-receipt"
+printf '%s  %s\n' "$host_runner_sha256" "$release/bin/vm-job-runner" | shasum -a 256 -c -
+printf '%s  %s\n' "$host_companion_sha256" "$release/bin/vm-job-runner-receipt" | shasum -a 256 -c -
+"$release/bin/vm-job-runner" --config "$config" preflight --config-only
+staged_plist=$(mktemp "$launch_dir/.vm-job-runner-stage.XXXXXX")
+"$release/bin/vm-job-runner" --config "$config" launch-agent >"$staged_plist"
 plutil -lint "$staged_plist"
 launch_label=$(/usr/libexec/PlistBuddy -c 'Print :Label' "$staged_plist")
 live_plist="$launch_dir/$launch_label.plist"
@@ -63,7 +63,7 @@ live_plist="$launch_dir/$launch_label.plist"
 
 Keep each installed release at the path used to generate its launch agent.
 Record both executable digests. Each new Actions receipt records the SHA-256
-of the running `vm-runner` executable in `controllerSHA256`.
+of the running `vm-job-runner` executable in `controllerSHA256`.
 
 On an existing host, compare both parsed plists. A code-only switch points
 `WorkingDirectory` and the native executable to the new installation. The absolute
@@ -89,7 +89,7 @@ establish an idle configured branch queue for enabled
 repositories. It takes only the execution lease, refuses unfinished local or
 Actions recovery, and performs read-only GitHub checks. It does not change the
 service or the configuration. Use an interactive terminal and leave it open.
-Set `guard_runner` to the absolute path of the approved `vm-runner` executable
+Set `guard_runner` to the absolute path of the approved `vm-job-runner` executable
 and `config` to the live configuration in the guard terminal. For a storage
 or configuration migration, confirm the candidate shares the live state
 directory and repository enrollment. If necessary, use a compatible copy of

@@ -24,9 +24,10 @@ pub(super) fn publish<T>(
         .into());
     }
 
-    let (mut staged, staged_name) = staging::create(parent, ".vm-runner-output-", name, |leaf| {
-        new_private_file(&directory, leaf)
-    })?;
+    let (mut staged, staged_name) =
+        staging::create(parent, ".vm-job-runner-output-", name, |leaf| {
+            new_private_file(&directory, leaf)
+        })?;
     let result = (|| {
         let value = write(&mut staged)?;
         fchmod(&staged, mode)?;

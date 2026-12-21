@@ -77,7 +77,7 @@ tools_root = "/Users/runner/tools"
     }
 
     fn run_candidate(&self, plan: &Value, candidate: Option<&Path>) -> Output {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_vm-runner"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_vm-job-runner"));
         command.args([
             "--config",
             self.directory.join("config.toml").to_str().unwrap(),

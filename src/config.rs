@@ -49,14 +49,14 @@ const WINDOWS_FIELDS: &[&str] = &[
 const REQUIRED_WINDOWS_PATHS: &[&str] = &["work_root", "workspace_root"];
 const OPTIONAL_WINDOWS_PATHS: &[&str] = &["git", "runner_cache", "tools_root"];
 pub(crate) const RESERVED: &[&str] = &[
-    "VM_RUNNER_ARTIFACTS_DIR",
-    "VM_RUNNER_SOURCE_MANIFEST",
-    "VM_RUNNER_SOURCE_FILES",
-    "VM_RUNNER_SOURCE_FILES_SHA256",
-    "VM_RUNNER_SOURCE_COMMIT",
-    "VM_RUNNER_SOURCE_FINGERPRINT",
-    "VM_RUNNER_TOOLS_ROOT",
-    "VM_RUNNER_PREPARED_MANIFEST_SHA256",
+    "VM_JOB_RUNNER_ARTIFACTS_DIR",
+    "VM_JOB_RUNNER_SOURCE_MANIFEST",
+    "VM_JOB_RUNNER_SOURCE_FILES",
+    "VM_JOB_RUNNER_SOURCE_FILES_SHA256",
+    "VM_JOB_RUNNER_SOURCE_COMMIT",
+    "VM_JOB_RUNNER_SOURCE_FINGERPRINT",
+    "VM_JOB_RUNNER_TOOLS_ROOT",
+    "VM_JOB_RUNNER_PREPARED_MANIFEST_SHA256",
 ];
 
 type Table = Map<String, Value>;
@@ -343,11 +343,11 @@ pub(crate) fn hosted_guest_metadata(
     let artifacts = format!("{directory}{separator}artifacts");
     let source_manifest = format!("{directory}{separator}sources{separator}manifest.json");
     guest_metadata([
-        ("VM_RUNNER_ARTIFACTS_DIR", json!(artifacts)),
-        ("VM_RUNNER_SOURCE_MANIFEST", json!(source_manifest)),
-        ("VM_RUNNER_TOOLS_ROOT", tools_root),
+        ("VM_JOB_RUNNER_ARTIFACTS_DIR", json!(artifacts)),
+        ("VM_JOB_RUNNER_SOURCE_MANIFEST", json!(source_manifest)),
+        ("VM_JOB_RUNNER_TOOLS_ROOT", tools_root),
         (
-            "VM_RUNNER_PREPARED_MANIFEST_SHA256",
+            "VM_JOB_RUNNER_PREPARED_MANIFEST_SHA256",
             json!(prepared_manifest),
         ),
     ])
@@ -499,7 +499,7 @@ pub(crate) fn windows_machine(profile: &Table) -> Check<()> {
     if !text(profile.get("vm_name")).is_some_and(|name| {
         !name.trim().is_empty()
             && !name.chars().any(|c| c <= '\u{1f}' || c == '\u{7f}')
-            && (name.starts_with("vm-runner-") || dedicated)
+            && (name.starts_with("vm-job-runner-") || dedicated)
     }) {
         return Err(
             "Select an explicitly designated CI VM; custom names require dedicated = true".into(),

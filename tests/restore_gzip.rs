@@ -50,7 +50,7 @@ impl Workspace {
 }
 
 fn restore(input: &Path, output: &Path, size: usize, digest: &str) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_vm-runner-receipt"))
+    Command::new(env!("CARGO_BIN_EXE_vm-job-runner-receipt"))
         .arg("restore-gzip")
         .arg(input)
         .arg(output)
@@ -70,7 +70,7 @@ fn capture(input: &Path, output: &Path, limit: u64, original: &Metadata) -> Outp
         original.ctime(),
         original.ctime_nsec(),
     ]);
-    Command::new(env!("CARGO_BIN_EXE_vm-runner-receipt"))
+    Command::new(env!("CARGO_BIN_EXE_vm-job-runner-receipt"))
         .arg("capture-gzip")
         .arg(input)
         .arg(output)

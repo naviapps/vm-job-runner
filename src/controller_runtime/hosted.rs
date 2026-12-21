@@ -127,7 +127,7 @@ impl Runtime {
             _ => return Err("Actions controller owner identity could not be recorded".into()),
         };
         let lease = local_plan::new_lease()?;
-        let name = format!("vm-runner-{lease}");
+        let name = format!("vm-job-runner-{lease}");
         let state = self.state()?.canonicalize()?;
         let jobs = state.join("jobs");
         match DirBuilder::new().mode(0o700).create(&jobs) {

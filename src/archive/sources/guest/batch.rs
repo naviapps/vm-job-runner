@@ -225,7 +225,7 @@ pub(crate) fn prepare(root: &Path, request: impl Read) -> Result<()> {
         }
     }
     let temporary = tempfile::Builder::new()
-        .prefix(".vm-runner-source-")
+        .prefix(".vm-job-runner-source-")
         .permissions(Permissions::from_mode(0o700))
         .tempdir_in(root)?;
     let stage = private_directory(temporary.path())?;

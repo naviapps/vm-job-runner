@@ -62,7 +62,7 @@ pub(crate) fn install(directory: &Path, bytes: u64, sha256: &str, input: impl Re
     }
 
     let temporary = tempfile::Builder::new()
-        .prefix(".vm-runner-source-")
+        .prefix(".vm-job-runner-source-")
         .permissions(Permissions::from_mode(0o700))
         .tempdir_in(directory)?;
     let stage = private_directory(temporary.path())?;

@@ -8,7 +8,7 @@ steps, use a [JSON plan](#local-execution-api-and-cli).
 ## Direct development feedback
 
 ```text
-vm-runner --config PATH verify-workspace PROFILE --workspace DIRECTORY --results DIRECTORY [OPTIONS] -- COMMAND [ARGUMENTS ...]
+vm-job-runner --config PATH verify-workspace PROFILE --workspace DIRECTORY --results DIRECTORY [OPTIONS] -- COMMAND [ARGUMENTS ...]
 ```
 
 Select the root of a Git worktree. VM Job Runner captures tracked files and unignored
@@ -17,7 +17,7 @@ files using `.gitignore` or the repository's `info/exclude`. Capture ignores sys
 and global Git configuration, including a global `core.excludesFile`. Use
 non-overlapping directories for the workspace and `--results`, such as siblings.
 Keep results outside controller state. Every invocation captures fresh source and
-runs the command. Write artifacts to `VM_RUNNER_ARTIFACTS_DIR` to retain them
+runs the command. Write artifacts to `VM_JOB_RUNNER_ARTIFACTS_DIR` to retain them
 after success or failure when collection succeeds.
 
 | Option                                 | Effect                                                                                                                                                                        |
@@ -51,7 +51,7 @@ For Tart, pass `--guest-stdin FILE` before `--` when a command reads from standa
 input. For example, send a shell script kept outside the source workspace.
 
 ```sh
-vm-runner --config local.toml verify-workspace macos-26 \
+vm-job-runner --config local.toml verify-workspace macos-26 \
   --workspace /absolute/path/to/sdk --results /absolute/path/to/results \
   --guest-stdin /absolute/path/to/guest-check.sh \
   -- /bin/sh -s -- '{workspace}'
@@ -69,21 +69,21 @@ interrupted `--guest-stdin` run.
 
 To require previously recorded source content, pass `--expect-content-sha256 SHA256`
 before `--`. Use `workspace.source.contentSha256` from `lease.json`, the same digest
-provided to the guest as `VM_RUNNER_SOURCE_FINGERPRINT`. The receipt also records a
+provided to the guest as `VM_JOB_RUNNER_SOURCE_FINGERPRINT`. The receipt also records a
 broader `workspace.source.fingerprint` that includes Git and index metadata.
 The host runner reads and rechecks the local Git selection, index, and
 actual file bytes before packaging or acquiring the VM lease. It determines
 whether the index or worktree differs from the recorded commit without running
 project filters or hooks. A content match binds the captured file map, including dirty files. The receipt preserves
 the dirty and index state and each captured file's hash. The guest receives the
-observed Git `HEAD` as `VM_RUNNER_SOURCE_COMMIT`. Producer reports can use that
-commit and `VM_RUNNER_SOURCE_FINGERPRINT` together without copying Git metadata.
+observed Git `HEAD` as `VM_JOB_RUNNER_SOURCE_COMMIT`. Producer reports can use that
+commit and `VM_JOB_RUNNER_SOURCE_FINGERPRINT` together without copying Git metadata.
 
 For a direct Tart run, preview the exact source identity with
 [the host CLI](../README.md#install).
 
 ```sh
-vm-runner snapshot-workspace /absolute/path/to/sdk
+vm-job-runner snapshot-workspace /absolute/path/to/sdk
 ```
 
 The report contains `snapshotSha256`, which binds the commit, dirty flag,
@@ -94,7 +94,7 @@ If you save the report, keep it outside the workspace.
 Copy `snapshotSha256` from a trusted preview and pass it before `--`:
 
 ```sh
-vm-runner --config local.toml verify-workspace macos-26 \
+vm-job-runner --config local.toml verify-workspace macos-26 \
   --workspace /absolute/path/to/sdk --results /absolute/path/to/results \
   --expect-snapshot-sha256 SNAPSHOT_SHA256 \
   -- /usr/bin/make check
@@ -113,14 +113,14 @@ the files, or preview the same trusted source to obtain the snapshot digest.
 The captured tree has no Git metadata. These direct-workspace variables let
 a guest program identify its input and choose where to put results.
 
-| Variable                        | Value                                                                                                                       |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `VM_RUNNER_ARTIFACTS_DIR`       | Job-local output directory collected by VM Job Runner.                                                                      |
-| `VM_RUNNER_SOURCE_COMMIT`       | Observed Git HEAD of the source workspace.                                                                                  |
-| `VM_RUNNER_SOURCE_FINGERPRINT`  | Captured file content SHA-256, also recorded as `workspace.source.contentSha256`.                                           |
-| `VM_RUNNER_SOURCE_FILES`        | Absolute path to `.vm-runner-source-files.json`, a version 1 selection with a sorted `files` array of captured POSIX names. |
-| `VM_RUNNER_SOURCE_FILES_SHA256` | SHA-256 of the selection file's bytes.                                                                                      |
-| `VM_RUNNER_SOURCE_MANIFEST`     | Installed Git source manifest path when supplied via `--sources`.                                                           |
+| Variable                            | Value                                                                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `VM_JOB_RUNNER_ARTIFACTS_DIR`       | Job-local output directory collected by VM Job Runner.                                                                          |
+| `VM_JOB_RUNNER_SOURCE_COMMIT`       | Observed Git HEAD of the source workspace.                                                                                      |
+| `VM_JOB_RUNNER_SOURCE_FINGERPRINT`  | Captured file content SHA-256, also recorded as `workspace.source.contentSha256`.                                               |
+| `VM_JOB_RUNNER_SOURCE_FILES`        | Absolute path to `.vm-job-runner-source-files.json`, a version 1 selection with a sorted `files` array of captured POSIX names. |
+| `VM_JOB_RUNNER_SOURCE_FILES_SHA256` | SHA-256 of the selection file's bytes.                                                                                          |
+| `VM_JOB_RUNNER_SOURCE_MANIFEST`     | Installed Git source manifest path when supplied via `--sources`.                                                               |
 
 The selection file is limited to 16 MiB. Use it for input enumeration even if
 the guest creates files later in the run. Use the content fingerprint or the
@@ -133,7 +133,7 @@ fresh run.
 
 ### Verify source inside Tart
 
-An owned Tart acceptance check can run the matching `vm-runner-receipt` executable
+An owned Tart acceptance check can run the matching `vm-job-runner-receipt` executable
 before and after its command. Use a reviewed macOS arm64 executable from the same
 VM Job Runner revision as the host. Keep it outside the captured source root. Pass
 the exact commit, content SHA-256 and selection SHA-256 from the trusted host plan
@@ -143,13 +143,13 @@ For a direct Tart run, supply the executable as [command input](#supply-standard
 and stage it in a temporary guest directory:
 
 ```sh
-vm-runner --config local.toml verify-workspace macos-26 \
+vm-job-runner --config local.toml verify-workspace macos-26 \
   --workspace /absolute/path/to/sdk --results /absolute/path/to/results \
   --expect-snapshot-sha256 SNAPSHOT_SHA256 \
-  --guest-stdin /trusted/macos-arm64/vm-runner-receipt \
+  --guest-stdin /trusted/macos-arm64/vm-job-runner-receipt \
   -- /bin/sh -c '
     set -eu
-    helper=$(/usr/bin/mktemp -d /tmp/vm-runner-verify.XXXXXXXX)
+    helper=$(/usr/bin/mktemp -d /tmp/vm-job-runner-verify.XXXXXXXX)
     trap "/bin/rm -f $helper/receipt; /bin/rmdir $helper" EXIT
     /bin/cat > "$helper/receipt"
     /bin/chmod 700 "$helper/receipt"
@@ -190,7 +190,7 @@ must contain its pinned commit, which can be unpublished. VM Job Runner exports
 the pinned commit and its tree offline, including when the working tree has edits.
 
 ```sh
-vm-runner prepare-local-sources /absolute/path/to/sdk \
+vm-job-runner prepare-local-sources /absolute/path/to/sdk \
   --source-manifest ci/git-pins.json \
   --repository https://git.example.org/platform/build-tools.git=/absolute/path/to/build-tools \
   --repository https://forge.example.net/widgets/core.git=/absolute/path/to/core \
@@ -214,7 +214,7 @@ It retains the host-verified ZIP through transfer. The guest checks its length
 and checksum before creating any mirrors.
 
 ```sh
-vm-runner --config /absolute/path/to/local.toml verify-workspace macos-26 \
+vm-job-runner --config /absolute/path/to/local.toml verify-workspace macos-26 \
   --workspace /absolute/path/to/sdk --results /absolute/path/to/results \
   --sources /absolute/path/to/sources.zip --source-manifest ci/git-pins.json \
   -- /usr/bin/make check
@@ -230,7 +230,7 @@ bundle archives from their original pins and local repositories using the comman
 
 Under the lease, each provider installs the archive before execution. The local
 mirrors resolve canonical URLs using job-private `GIT_CONFIG_GLOBAL`,
-`GIT_CONFIG_NOSYSTEM=1`, `GIT_TERMINAL_PROMPT=0` and `VM_RUNNER_SOURCE_MANIFEST`.
+`GIT_CONFIG_NOSYSTEM=1`, `GIT_TERMINAL_PROMPT=0` and `VM_JOB_RUNNER_SOURCE_MANIFEST`.
 The direct run records the archive digest and resolved sources in
 `lease.json` under `workspace.sources`, and the selected helper digest in
 `workspace.sourceHelperSHA256`. These captured inputs are available even if the
@@ -271,13 +271,13 @@ tools and any caches prepared by the operator. Cleanup discards job changes.
 
 ## Local execution API and CLI
 
-Use [`vm-runner verify-workspace`](../README.md#run-an-independent-project) to
+Use [`vm-job-runner verify-workspace`](../README.md#run-an-independent-project) to
 run a command from a Git workspace. It captures the workspace automatically.
 For an archive prepared and validated by the caller, submit a version 1 JSON
-plan to `vm-runner run-local-plan`:
+plan to `vm-job-runner run-local-plan`:
 
 ```sh
-vm-runner --config /absolute/path/to/local.toml run-local-plan macos-26 \
+vm-job-runner --config /absolute/path/to/local.toml run-local-plan macos-26 \
   --results /absolute/path/to/results <plan.json
 ```
 
@@ -305,7 +305,7 @@ count and lowercase SHA-256.
         "{artifacts}"
       ],
       "cwd": "{workspace}",
-      "env": { "VM_RUNNER_ARTIFACTS_DIR": "{artifacts}" },
+      "env": { "VM_JOB_RUNNER_ARTIFACTS_DIR": "{artifacts}" },
       "timeout": 900
     }
   ],
@@ -326,7 +326,7 @@ with null values. Profile `path` prepends guest tool directories. Placeholders
 `{workspace}` (also `{guest}`), `{work}`, `{artifacts}`, `{lease}` and
 `{tools_root}` expand to job paths, the lease identity and the configured tool
 root in argv, cwd and environment values. To export the configured tool path
-in a plan step, set `VM_RUNNER_TOOLS_ROOT` to `{tools_root}` explicitly. Use
+in a plan step, set `VM_JOB_RUNNER_TOOLS_ROOT` to `{tools_root}` explicitly. Use
 `receiptChecks` to compare the observed `preparedManifestSHA256` against a tool
 manifest pin. Use absolute `.exe` or `.com` commands on Windows. The transport
 preserves literal argv, including empty and quoted arguments. Management
@@ -352,7 +352,7 @@ credentials stay on the host.
   `record` array of field names. A probe can set `recordValue` explicitly.
 - `gitSources` for a prepared offline source ZIP with `path`, `bytes`, `sha256`
   and `manifestSha256`. Each provider verifies and installs that ZIP before the
-  first step. Set the canonical `VM_RUNNER_SOURCE_MANIFEST` to
+  first step. Set the canonical `VM_JOB_RUNNER_SOURCE_MANIFEST` to
   `{work}/sources/manifest.json`, `GIT_CONFIG_GLOBAL` to `{work}/gitconfig`,
   `GIT_CONFIG_NOSYSTEM` to `1` and `GIT_TERMINAL_PROMPT` to `0` for steps that
   resolve dependencies through the installed mirrors.
@@ -397,8 +397,8 @@ cleanup requires the retained recovery receipt and log.
 
 ## Source and archive commands
 
-Use `vm-runner` for workspace previews and local source preparation. Match
-`vm-runner-receipt` to the runner revision when using the companion's source and
+Use `vm-job-runner` for workspace previews and local source preparation. Match
+`vm-job-runner-receipt` to the runner revision when using the companion's source and
 archive commands. See the [command implementations](../src/lib.rs) and
 [integration fixtures](../tests).
 
@@ -422,7 +422,7 @@ For a caller-supplied TAR, capture a private read-only copy and require its
 expected digest using:
 
 ```sh
-vm-runner-receipt --stage-tart-source-v1 SOURCE_TAR /private/staging/source.tar SHA256
+vm-job-runner-receipt --stage-tart-source-v1 SOURCE_TAR /private/staging/source.tar SHA256
 ```
 
 For a larger upload, set `source.readOnly` to `true` and use a single ordinary
@@ -432,8 +432,8 @@ SHA-256 before extracting it. Leave `lease.json` at the guest's workspace root
 available for VM Job Runner. Source transfer records its own timing and failures.
 
 To construct a source TAR from selected local files and directories, submit a
-JSON inventory to `vm-runner-receipt --write-tart-trees-v1 MAXIMUM_BYTES` or
-`vm-runner-receipt --write-tart-source-v1 OUTPUT MAXIMUM_BYTES`. The former
+JSON inventory to `vm-job-runner-receipt --write-tart-trees-v1 MAXIMUM_BYTES` or
+`vm-job-runner-receipt --write-tart-source-v1 OUTPUT MAXIMUM_BYTES`. The former
 writes the TAR on stdout and its receipt on stderr. The latter writes the sealed
 TAR to a fresh absolute path in a private directory and prints the receipt.
 
@@ -449,7 +449,7 @@ include their byte `offset`, `size` and `mode`. Symbolic links report literal
 Before transfer, inspect an existing sealed TAR using:
 
 ```sh
-vm-runner-receipt --read-tart-source-members-v1 </private/staging/source.tar
+vm-job-runner-receipt --read-tart-source-members-v1 </private/staging/source.tar
 ```
 
 The verifier checks headers, paths, links, padding and the end marker while
@@ -460,14 +460,14 @@ local PAX path, linkpath and basic metadata.
 ### Integrate pinned Git packs
 
 To export a single Git pack at a pinned SHA-1 commit, use
-`vm-runner-receipt --export-source-git-pack-v1 local REPOSITORY DESTINATION REVISION`.
+`vm-job-runner-receipt --export-source-git-pack-v1 local REPOSITORY DESTINATION REVISION`.
 It publishes the verified pack to a fresh file in the private destination
 and returns the SHA-256 digest. Use the `github HTTPS_URL DESTINATION REVISION GH_EXECUTABLE`
 form for an authorized GitHub source, or pipe an [export request](../tests/source_git_pack.rs)
 to `--export-source-git-packs-v1 DESTINATION` to export a batch.
 
 Restore a transferred pack into a fresh bare mirror with
-`vm-runner-receipt --restore-source-git-pack-v1 MIRROR REVISION SHA256 SIZE [POLICY_JSON] < PACK`.
+`vm-job-runner-receipt --restore-source-git-pack-v1 MIRROR REVISION SHA256 SIZE [POLICY_JSON] < PACK`.
 Redirect stdin from the ordinary pack file. Supply `POLICY_JSON` to verify the
 committed tree before publishing. With a policy, use an absolute mirror path
 whose parent is owned by the caller, has no symbolic link components and allows
@@ -475,12 +475,12 @@ writes only by the owner. A restore without a tree policy requires a private
 parent directory.
 
 For a member of a sealed TAR, use
-`vm-runner-receipt --restore-tart-source-git-pack-v1 MIRROR REVISION SHA256 OFFSET SIZE POLICY_JSON < SOURCE_TAR`.
+`vm-job-runner-receipt --restore-tart-source-git-pack-v1 MIRROR REVISION SHA256 OFFSET SIZE POLICY_JSON < SOURCE_TAR`.
 The verifier reads the declared range, validates the pack and committed tree,
 and publishes the new mirror.
 
 To prepare a detached checkout from an ordinary pack file, use
-`vm-runner-receipt --prepare-source-git-checkout-v1 CHECKOUT REVISION SHA256 SIZE POLICY_JSON [PROTECTED_DIRECTORY ...] < PACK`.
+`vm-job-runner-receipt --prepare-source-git-checkout-v1 CHECKOUT REVISION SHA256 SIZE POLICY_JSON [PROTECTED_DIRECTORY ...] < PACK`.
 The checkout may already contain the listed protected directories. To validate
 a committed tree independently, send the policy on stdin to
 `--validate-committed-git-tree-v1 REPOSITORY REVISION`. See the
@@ -496,7 +496,7 @@ request examples in the Git pack fixtures.
 
 ### Capture a standalone gzip file
 
-Use `vm-runner-receipt capture-gzip INPUT OUTPUT MAXIMUM_BYTES IDENTITY_JSON`
+Use `vm-job-runner-receipt capture-gzip INPUT OUTPUT MAXIMUM_BYTES IDENTITY_JSON`
 for a nonempty regular file at an absolute path. Supply the identity of the
 opened source file as a JSON array containing its device, inode, size,
 modification seconds and nanoseconds, and change seconds and nanoseconds.
@@ -505,7 +505,7 @@ and rechecks the file and path before publishing a deterministic `0600` gzip
 file at a fresh absolute path in a private directory. It writes a receipt
 containing `bytes`, `sha256` and `gzipSha256` to stdout.
 
-Use `vm-runner-receipt restore-gzip INPUT OUTPUT SIZE SHA256` to restore the
+Use `vm-job-runner-receipt restore-gzip INPUT OUTPUT SIZE SHA256` to restore the
 executable offline with the original size and digest. Use absolute paths with
 no symbolic link components and a fresh output path in an existing private
 directory. The restored file is published with mode `0700` after verification.
@@ -513,8 +513,8 @@ directory. The restored file is published with mode `0700` after verification.
 ## Read one local receipt
 
 For offline verification on macOS or Linux, follow the
-[host installation](../README.md#install) with `--bin vm-runner-receipt` as
-the only `--bin` option and run `vm-runner-receipt --help` to check the install.
+[host installation](../README.md#install) with `--bin vm-job-runner-receipt` as
+the only `--bin` option and run `vm-job-runner-receipt --help` to check the install.
 Use its own installation directory to keep a previous version available.
 Install both executables for workspace execution and live artifact collection.
 
@@ -522,10 +522,10 @@ Use the exact job directory printed by the local runner or its recorded
 `lease.json` path to produce a small JSON record for a handoff or checkpoint:
 
 ```sh
-vm-runner-receipt /absolute/path/to/job-directory
-vm-runner-receipt /absolute/path/to/job-directory/lease.json
-vm-runner-receipt --result-root /absolute/path/to/results
-vm-runner-receipt /absolute/path/to/tart-workspace-job \
+vm-job-runner-receipt /absolute/path/to/job-directory
+vm-job-runner-receipt /absolute/path/to/job-directory/lease.json
+vm-job-runner-receipt --result-root /absolute/path/to/results
+vm-job-runner-receipt /absolute/path/to/tart-workspace-job \
   --expect-commit FULL_COMMIT_SHA --expect-source-sha256 WORKSPACE_CONTENT_SHA256 \
   --require-success
 ```
@@ -584,7 +584,7 @@ The command only reads existing files.
 Archived runs can retain the receipt and raw TAR after retiring duplicate
 extracted results. Verify the retained archive first with
 `--verify-artifact-archive`. To extract an archived Tart result, use the checked TAR collector in an empty
-private scratch directory: `vm-runner-receipt --collect-tart-v3 STAGING ROOT MAXIMUM_BYTES < guest-results.tar`.
+private scratch directory: `vm-job-runner-receipt --collect-tart-v3 STAGING ROOT MAXIMUM_BYTES < guest-results.tar`.
 To check selected files from either archive in scratch, put copies of the
 original `lease.json` and retained archive beside them at their original relative
 paths. Pass the copied receipt explicitly with `--verify-artifact-member`.
@@ -597,7 +597,7 @@ For a project-selected source archive, validate its file and dependency revision
 and supply a plan as described above. Configure the matching
 [reviewed Windows ARM64 helper](OPERATIONS.md#windows-arm64) before the local job.
 
-The companion command `vm-runner-receipt --write-source-zip-v1 MAXIMUM_BYTES`
+The companion command `vm-job-runner-receipt --write-source-zip-v1 MAXIMUM_BYTES`
 accepts a JSON inventory on stdin. Supply an absolute, resolved `root` and a
 `members` array of objects with an exact relative POSIX `name` and lowercase
 `sha256`. An optional `aliases` array accepts up to two objects with the same

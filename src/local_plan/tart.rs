@@ -30,7 +30,7 @@ use tempfile::TempDir;
 
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(120);
 const WAIT_SLICE: Duration = Duration::from_millis(40);
-const SOURCE_SHARE: &str = "vm-runner-input";
+const SOURCE_SHARE: &str = "vm-job-runner-input";
 const MAXIMUM_TOOL_MANIFEST_BYTES: usize = 1024 * 1024;
 const SOURCE_SETUP: &str = r#"
 /bin/mkdir -m 700 "$1" || exit 73
@@ -41,7 +41,7 @@ elif [ "$3" = shared-tar ]; then
     [ -f "$input" ] && [ ! -L "$input" ] || exit 67
     bytes=$(/usr/bin/wc -c < "$input") || exit 67
     [ "$bytes" -eq "$5" ] || exit 68
-    staged=$(/usr/bin/mktemp -d /tmp/vm-runner-source.XXXXXXXX) || exit 67
+    staged=$(/usr/bin/mktemp -d /tmp/vm-job-runner-source.XXXXXXXX) || exit 67
     trap '/bin/rm -f "$staged/archive"; /bin/rmdir "$staged"' EXIT
     (umask 077; /bin/cat "$input" > "$staged/archive") || exit 67
     bytes=$(/usr/bin/wc -c < "$staged/archive") || exit 67
@@ -425,7 +425,7 @@ fn with_shared_file<T>(
     action: impl FnOnce(&str, u64) -> Check<T>,
 ) -> Check<T> {
     let staging = tempfile::Builder::new()
-        .prefix(".vm-runner-shared-")
+        .prefix(".vm-job-runner-shared-")
         .permissions(fs::Permissions::from_mode(0o700))
         .tempdir_in(share.parent().ok_or("Missing Tart share parent")?)?;
     let path = staging.path().join("input");
@@ -560,7 +560,7 @@ impl TartJob {
             return Err("Tart read-only share already prepared".into());
         }
         let share = tempfile::Builder::new()
-            .prefix(".vm-runner-input-")
+            .prefix(".vm-job-runner-input-")
             .permissions(fs::Permissions::from_mode(0o700))
             .tempdir_in(parent)?;
         tart_host::empty_share(share.path())?;
@@ -864,7 +864,7 @@ impl TartJob {
                 "/bin/sh",
                 "-c",
                 READ_TOOL_MANIFEST,
-                "vm-runner",
+                "vm-job-runner",
                 &manifest,
                 &read_limit,
             ]),
@@ -1032,7 +1032,7 @@ fn execution_argv(profile: &Value, command: &GuestCommand) -> Check<Vec<String>>
         "/bin/sh",
         "-c",
         setup,
-        "vm-runner-local",
+        "vm-job-runner-local",
         &paths,
         command.cwd.as_deref().unwrap_or(""),
     ]));
@@ -1268,7 +1268,14 @@ impl Provider for TartJob {
         let marker = json!({"lease": self.paths.lease}).to_string();
         self.guest(
             job,
-            &strings(&["/bin/sh", "-c", REMOVE_WORK, "vm-runner", &work, &marker]),
+            &strings(&[
+                "/bin/sh",
+                "-c",
+                REMOVE_WORK,
+                "vm-job-runner",
+                &work,
+                &marker,
+            ]),
             None,
             Output::Log,
             COMMAND_TIMEOUT,
@@ -1656,7 +1663,7 @@ actual=$(/usr/bin/shasum -a 256 < "$2/received")
                 tools_root: None,
                 source_commit: "a".repeat(40),
                 source_fingerprint: "b".repeat(64),
-                selection_file: ".vm-runner-source-files.json".into(),
+                selection_file: ".vm-job-runner-source-files.json".into(),
                 selection_sha256: "c".repeat(64),
                 sources: false,
             },

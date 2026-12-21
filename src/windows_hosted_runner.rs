@@ -128,7 +128,8 @@ impl Job {
             return Err("Windows helper directory is unsafe".into());
         }
         let lease = require_lease(&helper_directory, &request.lease)?;
-        let (helper, identity) = open_plain(&helper_directory.join("vm-runner-source-pack.exe"))?;
+        let (helper, identity) =
+            open_plain(&helper_directory.join("vm-job-runner-source-pack.exe"))?;
         require_ordinary_file(&helper)?;
         let (running, running_identity) = open_plain(&std::env::current_exe()?)?;
         require_ordinary_file(&running)?;

@@ -53,7 +53,7 @@ fn selection_root(source: &Path) -> Result<File> {
     // workspace's final component and all member opens anchored and no-follow.
     let source =
         fs::canonicalize(source.parent().expect("absolute source has a parent"))?.join(filename);
-    let selection = env::var_os("VM_RUNNER_SOURCE_FILES").unwrap_or_default();
+    let selection = env::var_os("VM_JOB_RUNNER_SOURCE_FILES").unwrap_or_default();
     let selection = Path::new(&selection);
     if !selection.is_absolute()
         || selection.file_name() != Some(OsStr::new(SELECTION_NAME))
@@ -154,9 +154,9 @@ pub(crate) fn verify(
         );
     }
     for (name, expected) in [
-        ("VM_RUNNER_SOURCE_COMMIT", commit),
-        ("VM_RUNNER_SOURCE_FINGERPRINT", content_sha256),
-        ("VM_RUNNER_SOURCE_FILES_SHA256", selection_sha256),
+        ("VM_JOB_RUNNER_SOURCE_COMMIT", commit),
+        ("VM_JOB_RUNNER_SOURCE_FINGERPRINT", content_sha256),
+        ("VM_JOB_RUNNER_SOURCE_FILES_SHA256", selection_sha256),
     ] {
         if env::var_os(name).as_deref() != Some(OsStr::new(expected)) {
             return Err(format!("Workspace source environment differs: {name}").into());

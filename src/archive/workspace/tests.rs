@@ -319,7 +319,7 @@ fn relative_links_resolve_admitted_parents_and_reject_reserved_target_components
     for target in [
         "../LeAsE.JsOn/target",
         "../.source-upload.json/target",
-        "../.VM-RUNNER-SOURCE-FILES.JSON/target",
+        "../.VM-JOB-RUNNER-SOURCE-FILES.JSON/target",
     ] {
         let error = link_target(name, target).unwrap_err();
         assert_eq!(

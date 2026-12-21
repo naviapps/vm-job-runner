@@ -641,13 +641,13 @@ mod tests {
         let home = directory.join("machine.pvm");
         fs::create_dir(&home).unwrap();
         let lease = "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa";
-        let name = format!("vm-runner-{lease}");
+        let name = format!("vm-job-runner-{lease}");
         let digest = "b".repeat(64);
         let host = json!({"prlctl": launcher, "windows_source_helper_sha256": digest});
         let profile = json!({
             "provider": "parallels", "home": home,
             "vm_id": "bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb",
-            "vm_name": "vm-runner-fixture", "baseline": "{cccccccc-cccc-4ccc-cccc-cccccccccccc}",
+            "vm_name": "vm-job-runner-fixture", "baseline": "{cccccccc-cccc-4ccc-cccc-cccccccccccc}",
             "os_build": 26100,
             "work_root": r"C:\work", "workspace_root": r"C:\source",
         });
@@ -671,11 +671,11 @@ case "$payload" in
   *'"action":"launch"'*)
     [ "$3" = --current-user ]
     case "$payload" in *'"secret":"fixture-jit-secret"'*) ;; *) exit 2 ;; esac
-    case "$payload" in *'"VM_RUNNER_ARTIFACTS_DIR":"C:\\work\\vm-runner-aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa\\artifacts"'*) ;; *) exit 2 ;; esac
-    case "$payload" in *'"VM_RUNNER_SOURCE_MANIFEST":"C:\\work\\vm-runner-aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa\\sources\\manifest.json"'*) ;; *) exit 2 ;; esac
-    case "$payload" in *'"VM_RUNNER_PREPARED_MANIFEST_SHA256":null'*) ;; *) exit 2 ;; esac
-    case "$payload" in *'"VM_RUNNER_SOURCE_COMMIT":null'*) ;; *) exit 2 ;; esac
-    case "$payload" in *'"VM_RUNNER_TOOLS_ROOT":null'*) ;; *) exit 2 ;; esac
+    case "$payload" in *'"VM_JOB_RUNNER_ARTIFACTS_DIR":"C:\\work\\vm-job-runner-aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa\\artifacts"'*) ;; *) exit 2 ;; esac
+    case "$payload" in *'"VM_JOB_RUNNER_SOURCE_MANIFEST":"C:\\work\\vm-job-runner-aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa\\sources\\manifest.json"'*) ;; *) exit 2 ;; esac
+    case "$payload" in *'"VM_JOB_RUNNER_PREPARED_MANIFEST_SHA256":null'*) ;; *) exit 2 ;; esac
+    case "$payload" in *'"VM_JOB_RUNNER_SOURCE_COMMIT":null'*) ;; *) exit 2 ;; esac
+    case "$payload" in *'"VM_JOB_RUNNER_TOOLS_ROOT":null'*) ;; *) exit 2 ;; esac
     [ ! -e "$root/claim" ]
     printf '%s' "$nonce" > "$root/claim"
     printf '%s\n' launch >> "$root/events"

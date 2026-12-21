@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-const SELECTION: &str = ".vm-runner-source-files.json";
+const SELECTION: &str = ".vm-job-runner-source-files.json";
 // Fixed schema-1 fixture digests for SHA-1 and SHA-256 Git object formats.
 const SHA1_CONTENT: &str = "087f6c70211434eb3fe889bc9ecadafde40ce5b0f0fae6278d85399204805a98";
 const SHA256_CONTENT: &str = "5d75a4bc241d47f8234d238f8394034dde420f54ed12c491557cb0f5306fd5cc";
@@ -27,7 +27,7 @@ impl Fixture {
     fn new() -> Self {
         static ID: AtomicUsize = AtomicUsize::new(0);
         let temp = std::env::temp_dir().canonicalize().unwrap().join(format!(
-            "vm-runner-source-check-{}-{}",
+            "vm-job-runner-source-check-{}-{}",
             std::process::id(),
             ID.fetch_add(1, Ordering::Relaxed),
         ));
@@ -52,14 +52,14 @@ impl Fixture {
 
     fn verify(&self, commit: &str, content: &str, limit: &str) -> Command {
         let selection_sha = self.selection_sha();
-        let mut command = Command::new(env!("CARGO_BIN_EXE_vm-runner-receipt"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_vm-job-runner-receipt"));
         command
             .env_clear()
             .env("PATH", "/no-tools")
-            .env("VM_RUNNER_SOURCE_COMMIT", commit)
-            .env("VM_RUNNER_SOURCE_FINGERPRINT", content)
-            .env("VM_RUNNER_SOURCE_FILES_SHA256", &selection_sha)
-            .env("VM_RUNNER_SOURCE_FILES", self.source.join(SELECTION))
+            .env("VM_JOB_RUNNER_SOURCE_COMMIT", commit)
+            .env("VM_JOB_RUNNER_SOURCE_FINGERPRINT", content)
+            .env("VM_JOB_RUNNER_SOURCE_FILES_SHA256", &selection_sha)
+            .env("VM_JOB_RUNNER_SOURCE_FILES", self.source.join(SELECTION))
             .arg("--verify-selected-source-v1")
             .arg(&self.source)
             .args([commit, content, &selection_sha, limit]);
@@ -118,9 +118,9 @@ fn checks_schema_one_content_digests_without_external_tools() {
 fn checks_provenance_and_selected_metadata() {
     let fixture = Fixture::new();
     for key in [
-        "VM_RUNNER_SOURCE_COMMIT",
-        "VM_RUNNER_SOURCE_FINGERPRINT",
-        "VM_RUNNER_SOURCE_FILES_SHA256",
+        "VM_JOB_RUNNER_SOURCE_COMMIT",
+        "VM_JOB_RUNNER_SOURCE_FINGERPRINT",
+        "VM_JOB_RUNNER_SOURCE_FILES_SHA256",
     ] {
         rejected(fixture.check().env_remove(key), key);
         rejected(fixture.check().env(key, "different"), key);
@@ -128,7 +128,7 @@ fn checks_provenance_and_selected_metadata() {
     rejected(
         fixture
             .check()
-            .env("VM_RUNNER_SOURCE_FILES", fixture.temp.join(SELECTION)),
+            .env("VM_JOB_RUNNER_SOURCE_FILES", fixture.temp.join(SELECTION)),
         "must be at the guest workspace root",
     );
     let executable = fixture.source.join("src/é.txt");

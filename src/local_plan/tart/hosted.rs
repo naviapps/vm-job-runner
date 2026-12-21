@@ -96,7 +96,7 @@ struct HostedTart {
 pub(crate) fn provider(job: &Job) -> Check<Box<dyn HostedProvider>> {
     let name = text(&job.receipt, "name")?;
     let lease = receipt::local_job_lease(name).ok_or("Invalid hosted Tart job lease")?;
-    if name.strip_prefix("vm-runner-") != Some(lease)
+    if name.strip_prefix("vm-job-runner-") != Some(lease)
         || job
             .receipt
             .get("lease")
@@ -529,7 +529,7 @@ mod tests {
         with_shared_archive(share.path(), &archive, &digest, |guest_path| {
             assert_eq!(
                 guest_path,
-                "/Volumes/My Shared Files/vm-runner-input/runner.tar.gz"
+                "/Volumes/My Shared Files/vm-job-runner-input/runner.tar.gz"
             );
             assert_eq!(fs::read(share.path().join("runner.tar.gz"))?, content);
             assert_eq!(fs::read_dir(share.path())?.count(), 1);
@@ -564,10 +564,13 @@ mod tests {
         });
         assert!(launch_argv(&profile, "/tmp/job", Some("other")).is_err());
         let argv = launch_argv(&profile, "/tmp/job", Some("actual"))?;
-        assert!(argv.iter().any(|arg| arg == "VM_RUNNER_TOOLS_ROOT=/tools"));
         assert!(
             argv.iter()
-                .any(|arg| arg == "VM_RUNNER_PREPARED_MANIFEST_SHA256=actual")
+                .any(|arg| arg == "VM_JOB_RUNNER_TOOLS_ROOT=/tools")
+        );
+        assert!(
+            argv.iter()
+                .any(|arg| arg == "VM_JOB_RUNNER_PREPARED_MANIFEST_SHA256=actual")
         );
         Ok(())
     }
@@ -583,10 +586,10 @@ mod tests {
 [ "$ACTIONS_RUNNER_INPUT_JITCONFIG" = opaque ] &&
 [ "$FIXTURE" = "a '& \$' =
 \$(exit 99)" ] && [ -z "${REMOVE_ME+x}" ] &&
-[ "$VM_RUNNER_ARTIFACTS_DIR" = "$PWD/artifacts" ] &&
-[ "$VM_RUNNER_SOURCE_MANIFEST" = "$PWD/sources/manifest.json" ] &&
-[ -z "${VM_RUNNER_TOOLS_ROOT+x}" ] &&
-[ -z "${VM_RUNNER_SOURCE_COMMIT+x}" ] &&
+[ "$VM_JOB_RUNNER_ARTIFACTS_DIR" = "$PWD/artifacts" ] &&
+[ "$VM_JOB_RUNNER_SOURCE_MANIFEST" = "$PWD/sources/manifest.json" ] &&
+[ -z "${VM_JOB_RUNNER_TOOLS_ROOT+x}" ] &&
+[ -z "${VM_JOB_RUNNER_SOURCE_COMMIT+x}" ] &&
 [ "$GIT_CONFIG_GLOBAL" = "$PWD/gitconfig" ] &&
 [ "$PATH" = "$EXPECTED_PATH" ]
 "#,
@@ -612,8 +615,8 @@ mod tests {
                 .env("GH_TOKEN", "fixture")
                 .env("GITHUB_TOKEN", "fixture")
                 .env("ACTIONS_RUNNER_INPUT_JITCONFIG", "old")
-                .env("VM_RUNNER_SOURCE_COMMIT", "old")
-                .env("VM_RUNNER_TOOLS_ROOT", "old")
+                .env("VM_JOB_RUNNER_SOURCE_COMMIT", "old")
+                .env("VM_JOB_RUNNER_TOOLS_ROOT", "old")
                 .env("REMOVE_ME", "fixture")
                 .env("PATH", "/inherited")
                 .env("EXPECTED_PATH", expected)

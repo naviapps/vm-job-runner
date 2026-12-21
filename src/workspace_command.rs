@@ -226,9 +226,9 @@ fn command_data(request: &Request) -> Check<Command> {
     // A transported working tree has no Git metadata. Bind producer receipts
     // to the observed parent commit and the actual captured files instead.
     environment.extend(guest_metadata([
-        ("VM_RUNNER_ARTIFACTS_DIR", json!("{artifacts}")),
+        ("VM_JOB_RUNNER_ARTIFACTS_DIR", json!("{artifacts}")),
         (
-            "VM_RUNNER_SOURCE_MANIFEST",
+            "VM_JOB_RUNNER_SOURCE_MANIFEST",
             json!(request.sources.then(|| join(
                 "{work}",
                 "sources/manifest.json",
@@ -236,7 +236,7 @@ fn command_data(request: &Request) -> Check<Command> {
             ))),
         ),
         (
-            "VM_RUNNER_SOURCE_FILES",
+            "VM_JOB_RUNNER_SOURCE_FILES",
             json!(join(
                 "{workspace}",
                 &request.selection_file,
@@ -244,12 +244,12 @@ fn command_data(request: &Request) -> Check<Command> {
             )),
         ),
         (
-            "VM_RUNNER_SOURCE_FILES_SHA256",
+            "VM_JOB_RUNNER_SOURCE_FILES_SHA256",
             json!(request.selection_sha256),
         ),
-        ("VM_RUNNER_SOURCE_COMMIT", json!(request.source_commit)),
+        ("VM_JOB_RUNNER_SOURCE_COMMIT", json!(request.source_commit)),
         (
-            "VM_RUNNER_SOURCE_FINGERPRINT",
+            "VM_JOB_RUNNER_SOURCE_FINGERPRINT",
             json!(request.source_fingerprint),
         ),
     ])?);

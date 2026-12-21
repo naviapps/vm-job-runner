@@ -14,7 +14,7 @@ Adjust `host.tart` if you installed Tart at a different path.
 
 ```toml
 [host]
-state = "~/Library/Application Support/vm-runner/state"
+state = "~/Library/Application Support/vm-job-runner/state"
 tart_home = "~/.tart"
 tart = "/opt/homebrew/opt/tart/libexec/tart.app/Contents/MacOS/tart"
 
@@ -27,7 +27,7 @@ memory = 8192
 ```
 
 ```sh
-vm-runner --config local.toml preflight --config-only
+vm-job-runner --config local.toml preflight --config-only
 ```
 
 The first job can download the pinned image. For Windows, use the configuration
@@ -39,19 +39,19 @@ Use the full lowercase commit SHA from the installation step. The commands fetch
 that commit into a temporary repository and create a new project with the sample files.
 
 ```sh
-vm_runner_revision=FULL_COMMIT_SHA
-example_project="/absolute/path/to/vm-runner-example"
-example_results="/absolute/path/to/vm-runner-example-results"
+vm_job_runner_revision=FULL_COMMIT_SHA
+example_project="/absolute/path/to/vm-job-runner-example"
+example_results="/absolute/path/to/vm-job-runner-example-results"
 (
   set -eu
   sample_source=$(mktemp -d)
   trap 'rm -rf "$sample_source"' EXIT
   git -C "$sample_source" init --quiet --bare --template= --object-format=sha1
   git -C "$sample_source" fetch --depth=1 --no-tags -- \
-    https://github.com/naviapps/vm-job-runner.git "$vm_runner_revision"
+    https://github.com/naviapps/vm-job-runner.git "$vm_job_runner_revision"
   fetched_revision=$(git -C "$sample_source" rev-parse --verify 'FETCH_HEAD^{commit}')
-  if [ "$fetched_revision" != "$vm_runner_revision" ]; then
-    printf '%s\n' 'Set vm_runner_revision to the full commit SHA used for installation.' >&2
+  if [ "$fetched_revision" != "$vm_job_runner_revision" ]; then
+    printf '%s\n' 'Set vm_job_runner_revision to the full commit SHA used for installation.' >&2
     exit 1
   fi
   export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ATTR_NOSYSTEM=1
@@ -75,7 +75,7 @@ of the example project, outside controller state.
 ### macOS guest
 
 ```sh
-vm-runner --config local.toml verify-workspace macos-26 \
+vm-job-runner --config local.toml verify-workspace macos-26 \
   --workspace "$example_project" \
   --results "$example_results" \
   -- /bin/sh check.sh '{artifacts}/sample.json'
@@ -84,7 +84,7 @@ vm-runner --config local.toml verify-workspace macos-26 \
 ### Windows guest
 
 ```sh
-vm-runner --config /absolute/path/to/local.toml verify-workspace windows-11 \
+vm-job-runner --config /absolute/path/to/local.toml verify-workspace windows-11 \
   --workspace "$example_project" \
   --results "$example_results" \
   -- 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' \
@@ -98,7 +98,7 @@ Use the job directory printed by `verify-workspace`.
 
 ```sh
 job_directory=/absolute/path/to/printed/job-directory
-vm-runner-receipt "$job_directory" --require-success --verify-artifact-archive
+vm-job-runner-receipt "$job_directory" --require-success --verify-artifact-archive
 ```
 
 The command checks the recorded finished state, exit code and retained

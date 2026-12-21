@@ -393,18 +393,20 @@ impl GuestPaths {
             }
         };
         let expected = match name.as_str() {
-            "VM_RUNNER_ARTIFACTS_DIR" => Some(self.artifacts.clone()),
-            "VM_RUNNER_SOURCE_MANIFEST" => Some(join(&self.work, "sources/manifest.json")),
-            "VM_RUNNER_SOURCE_FILES" => Some(join(&self.workspace, ".vm-runner-source-files.json")),
+            "VM_JOB_RUNNER_ARTIFACTS_DIR" => Some(self.artifacts.clone()),
+            "VM_JOB_RUNNER_SOURCE_MANIFEST" => Some(join(&self.work, "sources/manifest.json")),
+            "VM_JOB_RUNNER_SOURCE_FILES" => {
+                Some(join(&self.workspace, ".vm-job-runner-source-files.json"))
+            }
             "GIT_CONFIG_GLOBAL" => Some(join(&self.work, "gitconfig")),
             "GIT_CONFIG_NOSYSTEM" => Some("1".into()),
             "GIT_TERMINAL_PROMPT" => Some("0".into()),
-            "VM_RUNNER_TOOLS_ROOT" => Some(
+            "VM_JOB_RUNNER_TOOLS_ROOT" => Some(
                 self.tools_root
                     .clone()
                     .ok_or("Guest tools_root is not configured")?,
             ),
-            "VM_RUNNER_SOURCE_COMMIT" => {
+            "VM_JOB_RUNNER_SOURCE_COMMIT" => {
                 if !value
                     .as_str()
                     .is_some_and(|v| receipt::lower_hex(v, &[40, 64]))
@@ -413,9 +415,9 @@ impl GuestPaths {
                 }
                 None
             }
-            "VM_RUNNER_SOURCE_FINGERPRINT"
-            | "VM_RUNNER_SOURCE_FILES_SHA256"
-            | "VM_RUNNER_PREPARED_MANIFEST_SHA256" => {
+            "VM_JOB_RUNNER_SOURCE_FINGERPRINT"
+            | "VM_JOB_RUNNER_SOURCE_FILES_SHA256"
+            | "VM_JOB_RUNNER_PREPARED_MANIFEST_SHA256" => {
                 if !value.as_str().is_some_and(|v| receipt::lower_hex(v, &[64])) {
                     return Err("Invalid guest source digest".into());
                 }
@@ -669,7 +671,7 @@ impl VerifiedInput {
             (path, None, digest)
         } else {
             let scratch = tempfile::Builder::new()
-                .prefix(".vm-runner-input-")
+                .prefix(".vm-job-runner-input-")
                 .permissions(fs::Permissions::from_mode(0o700))
                 .tempdir_in(path.parent().unwrap())?;
             let staged = scratch.path().join(match kind {
@@ -1675,7 +1677,7 @@ fn run_plan(
         .mode(0o700)
         .create(&output_root)?;
     let staging = tempfile::Builder::new()
-        .prefix(".vm-runner-")
+        .prefix(".vm-job-runner-")
         .permissions(fs::Permissions::from_mode(0o700))
         .tempdir_in(&output_root)?;
     let result = staging.path().join(&name);

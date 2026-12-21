@@ -1,7 +1,7 @@
 [package]
-name = "vm-runner"
+name = "vm-job-runner"
 version = "0.1.0"
-default-run = "vm-runner"
+default-run = "vm-job-runner"
 edition = "2024"
 license = "MIT"
 publish = false
@@ -13,7 +13,7 @@ description = "Run project commands in isolated VMs and verify their sources, ar
 windows-source-pack = ["dep:windows-sys"]
 
 [[bin]]
-name = "vm-runner-source-pack"
+name = "vm-job-runner-source-pack"
 path = "src/windows_source_pack.rs"
 required-features = ["windows-source-pack"]
 

@@ -38,7 +38,7 @@ an existing host configuration:
 (
   umask 077
   set -C
-  vm-runner config-example >local.toml
+  vm-job-runner config-example >local.toml
 )
 ```
 
@@ -48,13 +48,13 @@ identities that require host-specific configuration. A checkout ignores its root
 and `mise.local.toml`. Keep host configurations in private storage.
 
 The example puts state, leases and receipts under
-`~/Library/Application Support/vm-runner/state`. Keep this directory on internal
+`~/Library/Application Support/vm-job-runner/state`. Keep this directory on internal
 storage. Actions and direct verification must share its exact path. The example
 Tart inventory is `~/.tart`. Windows storage is set by the Parallels profile's
 `home`.
 
-On an existing host, retain its configured state path when upgrading or renaming
-the controller. Keep the same execution domain for all jobs using those VMs.
+Keep the same execution domain and configured state path for all jobs using
+those VMs.
 
 Keep only the profiles and host resources you intend to use. A Parallels-only
 configuration needs `host.state` and `host.prlctl`, without Tart paths or tools.
@@ -82,13 +82,13 @@ controller lease, VM tools or GitHub access. Use the [configuration reference](#
 settings and the bundled template for starting values.
 
 ```sh
-vm-runner --config local.toml preflight --config-only
+vm-job-runner --config local.toml preflight --config-only
 ```
 
 On a new, dedicated host with no controller running, try the macOS probe:
 
 ```sh
-vm-runner --config local.toml probe macos-26
+vm-job-runner --config local.toml probe macos-26
 ```
 
 The sample disables all Actions repositories and profiles. The explicit probe
@@ -98,7 +98,7 @@ Windows VM and snapshot IDs before any Windows probe.
 
 ### Configuration reference
 
-Use `vm-runner --config PATH COMMAND` for configured commands. Quote paths
+Use `vm-job-runner --config PATH COMMAND` for configured commands. Quote paths
 containing spaces. See [config.example.toml](../config.example.toml) for the
 complete shape. The loader reports unknown keys by table.
 
@@ -132,7 +132,7 @@ For a local Apple restore base, omit both image fields.
 **Parallels profiles.** Supply `home`, `vm_name`, `vm_id`, `baseline`,
 `os_build`, `work_root` and `workspace_root`. Use lowercase UUIDs for
 `vm_id` and `baseline`, with braces only around the baseline UUID. Set
-`dedicated = true` for names without the `vm-runner-` prefix. Optional
+`dedicated = true` for names without the `vm-job-runner-` prefix. Optional
 `git` (.exe), `runner_cache` and `tools_root` are absolute guest paths on a
 local drive outside both job roots. See [Windows ARM64](#windows-arm64)
 for guest preparation.
@@ -153,11 +153,11 @@ read a host path from an environment variable, use the exact TOML value shown
 below and export the variable to an absolute path before running VM Job Runner
 or generating the LaunchAgent.
 
-| Setting                      | TOML string value                      |
-| ---------------------------- | -------------------------------------- |
-| `host.tart_home`             | `"${TART_HOME}"`                       |
-| `host.windows_source_helper` | `"${VM_RUNNER_WINDOWS_SOURCE_HELPER}"` |
-| Parallels profile `home`     | `"${VM_RUNNER_WINDOWS_VM_HOME}"`       |
+| Setting                      | TOML string value                          |
+| ---------------------------- | ------------------------------------------ |
+| `host.tart_home`             | `"${TART_HOME}"`                           |
+| `host.windows_source_helper` | `"${VM_JOB_RUNNER_WINDOWS_SOURCE_HELPER}"` |
+| Parallels profile `home`     | `"${VM_JOB_RUNNER_WINDOWS_VM_HOME}"`       |
 
 The generated LaunchAgent saves only these explicitly referenced path variables.
 Regenerate it to change their values. Use [preflight and probe](#configuration-and-first-probe)
@@ -229,8 +229,8 @@ cat >"$recipe/plan.json" <<EOF
   "publishBase": { "name": "macos-26-example-v1" }
 }
 EOF
-vm-runner --config provision.toml preflight --config-only
-job_directory=$(vm-runner --config provision.toml run-local-plan macos-26 \
+vm-job-runner --config provision.toml preflight --config-only
+job_directory=$(vm-job-runner --config provision.toml run-local-plan macos-26 \
   --results "$recipe/results" --candidate-config candidate.toml <"$recipe/plan.json")
 ```
 
@@ -250,7 +250,7 @@ For a VM created from an Apple restore image, complete the initial
 identity from the Tart inventory used by the runner.
 
 ```sh
-vm-runner-receipt --tart-host-v1 fingerprint "$tart_home/vms/$seed"
+vm-job-runner-receipt --tart-host-v1 fingerprint "$tart_home/vms/$seed"
 ```
 
 Add `seed` to the plan's `publishBase` object with its local VM `name` and the
@@ -278,12 +278,12 @@ fingerprint in a private directory:
 (
   umask 077
   set -C
-  vm-runner-receipt --tart-host-v1 fingerprint "$tart_home/vms/$base_name" >base-identity.json
+  vm-job-runner-receipt --tart-host-v1 fingerprint "$tart_home/vms/$base_name" >base-identity.json
 )
-vm-runner --config template.toml candidate-config macos-27 \
+vm-job-runner --config template.toml candidate-config macos-27 \
   --local-base "$base_name" base-identity.json "$manifest_sha256" --output candidate.toml
-vm-runner --config candidate.toml preflight --config-only
-vm-runner --config candidate.toml probe macos-27
+vm-job-runner --config candidate.toml preflight --config-only
+vm-job-runner --config candidate.toml probe macos-27
 ```
 
 The command checks the exact fingerprint and stopped Tart inventory entry
@@ -316,7 +316,7 @@ separately instead:
 (
   umask 077
   set -C
-  vm-runner --config provision.toml candidate-config macos-26 \
+  vm-job-runner --config provision.toml candidate-config macos-26 \
     "$job_directory/lease.json" >candidate.toml
 )
 ```
@@ -336,8 +336,8 @@ The candidate still needs to pass verification with its recorded tool manifest.
    dependency setup. For the sample tool, use an existing Git workspace:
 
    ```sh
-   vm-runner --config candidate.toml preflight --config-only
-   vm-runner --config candidate.toml verify-workspace macos-26 \
+   vm-job-runner --config candidate.toml preflight --config-only
+   vm-job-runner --config candidate.toml verify-workspace macos-26 \
      --workspace /absolute/path/to/project --results "$recipe/acceptance" \
      -- '{tools_root}/example-check'
    ```
@@ -372,12 +372,12 @@ Select those ready profiles in each repository's `profiles` list. Before relying
 a profile for builds or UI tests, verify those workloads on the prepared guest.
 
 ```sh
-vm-runner --config local.toml preflight
-vm-runner --config local.toml probe macos-27
-vm-runner --config local.toml probe windows-11
-vm-runner --config local.toml serve --once
-vm-runner --config local.toml serve
-vm-runner --config local.toml recover
+vm-job-runner --config local.toml preflight
+vm-job-runner --config local.toml probe macos-27
+vm-job-runner --config local.toml probe windows-11
+vm-job-runner --config local.toml serve --once
+vm-job-runner --config local.toml serve
+vm-job-runner --config local.toml recover
 ```
 
 `serve --once` processes one queued eligible job and exits. It exits
@@ -430,7 +430,7 @@ For a run that appears stuck in the queue, use the installed VM Job Runner
 read-only diagnostic.
 
 ```sh
-vm-runner --config local.toml queue-status OWNER/REPO RUN_ID
+vm-job-runner --config local.toml queue-status OWNER/REPO RUN_ID
 ```
 
 The diagnostic writes JSON to stdout. Exit status 0 means the diagnostic
@@ -469,10 +469,10 @@ inherit launchd's Background resource class. It still releases the execution
 lease while idle.
 
 For a new installation, set `host.launch_agent_label` to use your own launchd
-identity. Omitting it uses `com.naviapps.vm-runner`. Keep the same label when
+identity. Omitting it uses `com.naviapps.vm-job-runner`. Keep the same label when
 switching an existing controller. Follow the [idle switch procedure](CONTROLLER-RELEASE.md#switch-an-idle-host)
 for service inspection and shutdown.
-launchd opens `~/Library/Logs/vm-runner/controller.log` before the controller starts,
+launchd opens `~/Library/Logs/vm-job-runner/controller.log` before the controller starts,
 so the log stays in the user Library even when VMs are on an external disk.
 Stop the agent before manual `probe`, `recover` or `serve --once` operations.
 The daemon lease permits only one poller. A separate execution lease serializes
@@ -496,7 +496,7 @@ clipboard, audio or USB sharing is configured. No GitHub artifact/cache upload i
 added by this controller. Retain or remove local logs under the owner's retention policy.
 
 Repositories can explicitly enable local artifact collection. A workflow writes
-its native results/packages below `VM_RUNNER_ARTIFACTS_DIR`. After GitHub reports a terminal
+its native results/packages below `VM_JOB_RUNNER_ARTIFACTS_DIR`. After GitHub reports a terminal
 job result, the controller retains a checksummed ZIP beside the local receipt before
 restoring the guest. The host enforces a 64 MiB transfer limit and publishes only a
 complete archive at a fresh path. Symlinks also reserve the destination. Project
@@ -574,7 +574,7 @@ The host reads the manifest at the workflow's exact commit, validates the
 repository identities and fetches the approved pins with its `gh` credential.
 The guest restores each verified pack to a job-local bare repository and rewrites
 the enrolled HTTPS URL to that repository. The workflow receives
-`VM_RUNNER_SOURCE_MANIFEST` pointing to `sources/manifest.json` with each captured
+`VM_JOB_RUNNER_SOURCE_MANIFEST` pointing to `sources/manifest.json` with each captured
 `revision`, `pack` filename and `sha256`. Projects can use the same pins for
 [local execution](LOCAL-VERIFICATION.md#prepare-private-source-inputs).
 
@@ -587,8 +587,8 @@ and push/manual runs. Explicit scheduled runs and public repositories are also
 supported. The allowlist excludes fork, PR and workflow-run events. Each eligible run must
 originate in the enrolled repository on its expected default branch.
 
-`host.runner_label` defaults to `vm-runner` and `host.run_label_prefix` defaults to
-`vm-runner-run`. For example, a macOS job using those defaults and a `macos-26`
+`host.runner_label` defaults to `vm-job-runner` and `host.run_label_prefix` defaults to
+`vm-job-runner-run`. For example, a macOS job using those defaults and a `macos-26`
 profile selects:
 
 ```yaml
@@ -596,9 +596,9 @@ runs-on:
   - self-hosted
   - macOS
   - ARM64
-  - vm-runner
+  - vm-job-runner
   - macos-26
-  - ${{ format('vm-runner-run-{0}-{1}-{2}', github.run_id, github.run_attempt, 'macos-26') }}
+  - ${{ format('vm-job-runner-run-{0}-{1}-{2}', github.run_id, github.run_attempt, 'macos-26') }}
 ```
 
 All labels must match exactly. Give each profile one job per workflow run. The
@@ -613,12 +613,12 @@ and label values before changing `runs-on`. The workflow supplies its own
 checkout, build and test steps. For working checkout, lifecycle and
 provider-specific shell examples, see the [reference workflow](../.github/workflows/runner-check.yml).
 Write retained output to
-`VM_RUNNER_ARTIFACTS_DIR` if the host owner enabled
+`VM_JOB_RUNNER_ARTIFACTS_DIR` if the host owner enabled
 [collection](#receipts-and-artifacts). When the repository uses
 [private source delivery](#private-dependency-enrollment), use
-`VM_RUNNER_SOURCE_MANIFEST` for the restored source evidence. Tart Actions
-jobs also receive `VM_RUNNER_TOOLS_ROOT` when configured and
-`VM_RUNNER_PREPARED_MANIFEST_SHA256` when a prepared base was verified.
+`VM_JOB_RUNNER_SOURCE_MANIFEST` for the restored source evidence. Tart Actions
+jobs also receive `VM_JOB_RUNNER_TOOLS_ROOT` when configured and
+`VM_JOB_RUNNER_PREPARED_MANIFEST_SHA256` when a prepared base was verified.
 
 ### Native lifecycle check
 
@@ -715,7 +715,7 @@ Desktop in that user's logged-in session and confirm that `prlctl list -a` sees
 the designated stopped VM before retrying. If
 converting an existing VM, keep a backup until the replacement passes native
 acceptance. Set `dedicated = true` explicitly if its registered name does not
-start with `vm-runner-`. The controller still requires the exact registered UUID,
+start with `vm-job-runner-`. The controller still requires the exact registered UUID,
 name, home and baseline. Jobs restore that baseline, so keep interactive work in
 a separate VM. Enable
 Parallels guest control explicitly while disabling folder, clipboard, app, audio
@@ -737,7 +737,7 @@ local commands, source ZIP transfer, and artifact collection.
 ```
 
 [The script](../scripts/build-windows-helper.ps1) installs the Rust toolchain pinned in [rust-toolchain](../rust-toolchain),
-runs the helper tests, builds `target/aarch64-pc-windows-msvc/release/vm-runner-source-pack.exe`,
+runs the helper tests, builds `target/aarch64-pc-windows-msvc/release/vm-job-runner-source-pack.exe`,
 checks its protocol, and prints its lowercase SHA-256.
 
 The [source checks](https://github.com/naviapps/vm-job-runner/actions/workflows/check.yml)
@@ -748,9 +748,9 @@ compare the local SHA-256 with the hash in its Windows helper build log.
 
 ```sh
 gh run view --repo naviapps/vm-job-runner RUN_ID --json event,headSha,conclusion
-gh run download --repo naviapps/vm-job-runner RUN_ID --name vm-runner-source-pack-arm64 \
+gh run download --repo naviapps/vm-job-runner RUN_ID --name vm-job-runner-source-pack-arm64 \
   --dir /absolute/path/to/new-helper-directory
-shasum -a 256 /absolute/path/to/new-helper-directory/vm-runner-source-pack.exe
+shasum -a 256 /absolute/path/to/new-helper-directory/vm-job-runner-source-pack.exe
 ```
 
 Copy the reviewed executable to the controller. Set
@@ -762,7 +762,7 @@ protocol before using the helper. With the example profile, create empty
 work and workspace directories.
 
 ```powershell
-New-Item -ItemType Directory -Force -Path 'C:\vm-runner\work', 'C:\w'
+New-Item -ItemType Directory -Force -Path 'C:\vm-job-runner\work', 'C:\w'
 ```
 
 Install the tools each project requires and set the profile's `path` and
@@ -772,7 +772,7 @@ operator-installed bin directory and enables backtraces for Rust programs.
 
 ```toml
 [profiles.windows-11]
-path = ['C:\vm-runner\tools\bin']
+path = ['C:\vm-job-runner\tools\bin']
 
 [profiles.windows-11.environment]
 RUST_BACKTRACE = "1"
@@ -796,8 +796,8 @@ Record its snapshot GUID, exact home/name/UUID, and Windows build in the
 designated stopped VM and restores that same baseline after each job.
 
 ```sh
-vm-runner --config local.toml preflight --config-only
-probe_directory=$(vm-runner --config local.toml probe windows-11) &&
+vm-job-runner --config local.toml preflight --config-only
+probe_directory=$(vm-job-runner --config local.toml probe windows-11) &&
   cat "$probe_directory/receipt.json"
 ```
 
@@ -808,7 +808,7 @@ or [project-native acceptance](LOCAL-VERIFICATION.md#local-windows-arm64-accepta
 Use the result directory printed by that run to verify its finished lease.
 
 ```sh
-vm-runner-receipt /path/to/project-result/lease.json --require-success
+vm-job-runner-receipt /path/to/project-result/lease.json --require-success
 ```
 
 Check the project's results. In its `lease.json`, compare `vmIdentity.id` and

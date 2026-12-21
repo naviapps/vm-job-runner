@@ -1,10 +1,10 @@
 #[cfg(unix)]
 fn main() -> std::process::ExitCode {
-    vm_runner::runner_main()
+    vm_job_runner::runner_main()
 }
 
 #[cfg(not(unix))]
 fn main() -> std::process::ExitCode {
-    eprintln!("vm-runner requires a Unix host");
+    eprintln!("vm-job-runner requires a Unix host");
     std::process::ExitCode::FAILURE
 }

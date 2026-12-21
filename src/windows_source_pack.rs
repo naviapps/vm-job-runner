@@ -89,7 +89,7 @@ mod windows {
     pub(super) fn run() -> Check<i32> {
         let arguments: Vec<_> = env::args_os().skip(1).collect();
         if arguments == [OsStr::new("--source-pack-protocol")] {
-            println!("12");
+            println!("13");
             return Ok(0);
         }
         if arguments == [OsStr::new("--hosted-runner-windows-v1")]

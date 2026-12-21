@@ -387,7 +387,7 @@ mod tests {
         let job = directory
             .path()
             .join("jobs")
-            .join("vm-runner-00000000-0000-4000-8000-000000000000");
+            .join("vm-job-runner-00000000-0000-4000-8000-000000000000");
         DirBuilder::new()
             .recursive(true)
             .mode(0o700)
@@ -424,7 +424,7 @@ mod tests {
             "event":"push","repository":{"id":7},"head_repository":{"id":7},
             "created_at":"start","updated_at":"now"});
         let job = json!({"id":456,"run_id":123,"run_attempt":1,"status":"queued","conclusion":null,
-            "runner_id":null,"labels":["self-hosted","ARM64","macOS","vm-runner","macos-26","vm-runner-run-123-1-macos-26"]});
+            "runner_id":null,"labels":["self-hosted","ARM64","macOS","vm-job-runner","macos-26","vm-job-runner-run-123-1-macos-26"]});
         let mut github = Fixture {
             replies: [run.clone(), run].into(),
             listings: [

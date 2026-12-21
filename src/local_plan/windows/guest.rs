@@ -24,7 +24,7 @@ pub(super) const RUNNER_PATH_CHECK: &str = r#"function Test-RunnerPath($p,[bool]
 };
 "#;
 
-pub(super) const PROBE_MARKER: &str = "VM_RUNNER_GUEST_PROBE_V1 ";
+pub(super) const PROBE_MARKER: &str = "VM_JOB_RUNNER_GUEST_PROBE_V1 ";
 
 pub(super) const RECEIVE_BOOTSTRAP_FILE: &str = r#"function Receive-RunnerFile($path){
     $f=[IO.File]::Open($path,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);
@@ -145,7 +145,7 @@ Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 using System.Text;
-public static class VmRunnerInputDesktop {
+public static class VmJobRunnerInputDesktop {
     [DllImport("user32.dll", SetLastError=true)]
     private static extern IntPtr OpenInputDesktop(uint flags, bool inherit, uint access);
     [DllImport("user32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
@@ -164,7 +164,7 @@ public static class VmRunnerInputDesktop {
     }
 }
 '@;
-$desktop=[VmRunnerInputDesktop]::Name();if($desktop -cne 'Default'){throw 'Interactive desktop is not unlocked'};
+$desktop=[VmJobRunnerInputDesktop]::Name();if($desktop -cne 'Default'){throw 'Interactive desktop is not unlocked'};
 "#);
     script
 }
@@ -228,7 +228,7 @@ pub(super) fn helper_script(
     let work = join(job, ".windows-helper");
     let mut script = format!(
         "{RUNNER_PATH_CHECK}$p={};$l={};$owner={};$legacyOwner={};",
-        quote(&join(&work, "vm-runner-source-pack.exe")),
+        quote(&join(&work, "vm-job-runner-source-pack.exe")),
         quote(&join(&work, "lease.json")),
         quote(&marker(lease)),
         quote(&format!("{{\"lease\": {}}}", json!(lease)))

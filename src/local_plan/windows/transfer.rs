@@ -436,7 +436,7 @@ impl Windows {
             return Err("Source setup requires its exact unused runner directory".into());
         }
         let lease = new_lease()?;
-        let name = format!("vm-runner-{}", new_lease()?);
+        let name = format!("vm-job-runner-{}", new_lease()?);
         let work = guest::join(&self.work_root, &name);
         let paths = GuestPaths {
             workspace: guest::join(&self.workspace_root, &name),

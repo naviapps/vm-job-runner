@@ -21,7 +21,7 @@ use transfer::UploadSource;
 use transport::{Failure, Output};
 
 const HELPER_LIMIT: u64 = 16 * 1024 * 1024;
-const HELPER_PROTOCOL: u64 = 12;
+const HELPER_PROTOCOL: u64 = 13;
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(120);
 const SOURCE_TIMEOUT: Duration = Duration::from_secs(300);
 const STOP_TIMEOUT: Duration = Duration::from_secs(180);

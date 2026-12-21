@@ -2,7 +2,7 @@ use super::Result;
 use std::fs::File;
 use std::io::{BufReader, Read};
 
-const INVALID: &str = "expected an ARM64 macOS vm-runner-receipt executable";
+const INVALID: &str = "expected an ARM64 macOS vm-job-runner-receipt executable";
 
 fn words<const N: usize>(input: &mut impl Read) -> Result<[u32; N]> {
     let mut words = [0; N];

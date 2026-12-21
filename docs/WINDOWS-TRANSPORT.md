@@ -3,7 +3,7 @@
 Use this guide to diagnose a [Windows ARM64 worker](OPERATIONS.md#windows-arm64).
 Start with the job's `vm.log` and `lease.json` for a local run, or `receipt.json`
 for a controller job or probe. For a local job, use
-[`vm-runner-receipt --diagnostics`](LOCAL-VERIFICATION.md#read-one-local-receipt)
+[`vm-job-runner-receipt --diagnostics`](LOCAL-VERIFICATION.md#read-one-local-receipt)
 to find the failing phase.
 
 | Evidence                                                                | What to check                                                                                                             |

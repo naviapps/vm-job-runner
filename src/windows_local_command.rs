@@ -169,7 +169,7 @@ mod tests {
             "action": "execute",
             "argv": [std::env::current_exe().unwrap(), "--exact", fixture],
             "cwd": directory,
-            "environment": {"VM_RUNNER_NATIVE_TEST_RESULT": directory.join("result.json")},
+            "environment": {"VM_JOB_RUNNER_NATIVE_TEST_RESULT": directory.join("result.json")},
             "path": [r"C:\Pinned Tools"],
             "timeout": 5,
         })
@@ -177,7 +177,7 @@ mod tests {
 
     #[test]
     fn command_fixture() {
-        let Some(result) = std::env::var_os("VM_RUNNER_NATIVE_TEST_RESULT") else {
+        let Some(result) = std::env::var_os("VM_JOB_RUNNER_NATIVE_TEST_RESULT") else {
             return;
         };
         let mut input = Vec::new();
@@ -252,7 +252,7 @@ mod tests {
 
     #[test]
     fn sleeping_fixture() {
-        if std::env::var_os("VM_RUNNER_NATIVE_TEST_RESULT").is_some() {
+        if std::env::var_os("VM_JOB_RUNNER_NATIVE_TEST_RESULT").is_some() {
             thread::sleep(Duration::from_secs(10));
         }
     }

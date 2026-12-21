@@ -19,12 +19,12 @@ try {
 
     $build = @(
         '--locked', '--release', '--target', $target, '--target-dir', 'target',
-        '--features', 'windows-source-pack', '--bin', 'vm-runner-source-pack'
+        '--features', 'windows-source-pack', '--bin', 'vm-job-runner-source-pack'
     )
     cargo "+$toolchain" test @build
     cargo "+$toolchain" build @build
 
-    $helper = (Resolve-Path -LiteralPath "target/$target/release/vm-runner-source-pack.exe").Path
+    $helper = (Resolve-Path -LiteralPath "target/$target/release/vm-job-runner-source-pack.exe").Path
     $protocol = & $helper --source-pack-protocol
     if ($protocol -isnot [string] -or $protocol -cne '12') {
         throw 'Expected Windows helper protocol 12'

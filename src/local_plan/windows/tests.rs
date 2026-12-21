@@ -59,7 +59,7 @@ esac
             prlctl,
             environment: BTreeMap::new(),
             vm_id: vm_id.into(),
-            vm_name: "vm-runner-test".into(),
+            vm_name: "vm-job-runner-test".into(),
             home: home.clone(),
             baseline: baseline.into(),
             work_root: r"C:\work".into(),

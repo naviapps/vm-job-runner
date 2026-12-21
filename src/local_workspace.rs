@@ -434,19 +434,19 @@ mod tests {
             assert_eq!(step.cwd.as_deref(), Some("{workspace}"));
             let environment = &step.env;
             assert_eq!(
-                environment["VM_RUNNER_SOURCE_FINGERPRINT"],
+                environment["VM_JOB_RUNNER_SOURCE_FINGERPRINT"],
                 expected_source["contentSha256"]
             );
             assert_eq!(
-                environment.get("VM_RUNNER_SOURCE_MANIFEST"),
+                environment.get("VM_JOB_RUNNER_SOURCE_MANIFEST"),
                 Some(&Value::Null)
             );
             assert_eq!(
-                environment.get("VM_RUNNER_PREPARED_MANIFEST_SHA256"),
+                environment.get("VM_JOB_RUNNER_PREPARED_MANIFEST_SHA256"),
                 Some(&Value::Null)
             );
             assert_eq!(environment["CUSTOM"], "{workspace}");
-            assert_eq!(environment["VM_RUNNER_ARTIFACTS_DIR"], "{artifacts}");
+            assert_eq!(environment["VM_JOB_RUNNER_ARTIFACTS_DIR"], "{artifacts}");
             let argv = &step.argv;
             assert_eq!(argv[argv.len() - guest.len() + 1..], guest[1..]);
             let archive = fs::File::open(staging.join("workspace.archive"))?;
@@ -459,8 +459,8 @@ mod tests {
                 zip.by_name("script.txt")?.read_to_string(&mut content)?;
                 assert_eq!(content, "dirty bytes");
                 assert_eq!(
-                    environment["VM_RUNNER_SOURCE_FILES"],
-                    r"{workspace}\.vm-runner-source-files.json"
+                    environment["VM_JOB_RUNNER_SOURCE_FILES"],
+                    r"{workspace}\.vm-job-runner-source-files.json"
                 );
                 assert_eq!(job.collect.as_ref().unwrap().kind, "windows");
             } else {
@@ -470,10 +470,10 @@ mod tests {
                     names.push(entry?.path()?.into_owned());
                 }
                 assert!(names.contains(&PathBuf::from("source/script.txt")));
-                assert!(names.contains(&PathBuf::from("source/.vm-runner-source-files.json")));
+                assert!(names.contains(&PathBuf::from("source/.vm-job-runner-source-files.json")));
                 assert_eq!(
-                    environment["VM_RUNNER_SOURCE_FILES"],
-                    "{workspace}/.vm-runner-source-files.json"
+                    environment["VM_JOB_RUNNER_SOURCE_FILES"],
+                    "{workspace}/.vm-job-runner-source-files.json"
                 );
                 assert_eq!(
                     environment["PATH"],

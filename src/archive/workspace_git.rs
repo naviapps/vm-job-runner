@@ -108,7 +108,8 @@ fn git_uses_the_quoted_helper_only_for_https_github() {
     use std::io::Write;
     use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 
-    let root = std::env::temp_dir().join(format!("vm-runner-credential-{}", std::process::id()));
+    let root =
+        std::env::temp_dir().join(format!("vm-job-runner-credential-{}", std::process::id()));
     DirBuilder::new().mode(0o700).create(&root).unwrap();
     let gh = root.join("operator's gh");
     OpenOptions::new()
@@ -436,7 +437,7 @@ impl<'a> CommittedTree<'a> {
         // Read the source object store through a fresh Git directory. The real repository's
         // config, index, info/attributes and checkout do not participate in admission.
         let scratch = tempfile::Builder::new()
-            .prefix("vm-runner-git-")
+            .prefix("vm-job-runner-git-")
             .permissions(Permissions::from_mode(0o700))
             .tempdir_in(std::env::temp_dir().canonicalize()?)?;
         let mut command = offline_command();

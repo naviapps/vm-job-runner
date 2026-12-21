@@ -12,7 +12,7 @@ use std::ptr;
 
 const SERVICE_PATH: &str =
     "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/run/current-system/sw/bin";
-const DEFAULT_LAUNCH_AGENT_LABEL: &str = "com.naviapps.vm-runner";
+const DEFAULT_LAUNCH_AGENT_LABEL: &str = "com.naviapps.vm-job-runner";
 type Table = Map<String, Value>;
 
 fn account_home(user: Option<&str>) -> Check<String> {
@@ -206,7 +206,7 @@ fn normalize(config: &mut Value) -> Check<Table> {
             if let Some(value) = host.get_mut(*name) {
                 let variable = match *name {
                     "tart_home" => Some("TART_HOME"),
-                    "windows_source_helper" => Some("VM_RUNNER_WINDOWS_SOURCE_HELPER"),
+                    "windows_source_helper" => Some("VM_JOB_RUNNER_WINDOWS_SOURCE_HELPER"),
                     _ => None,
                 };
                 *value = host_path(
@@ -224,7 +224,7 @@ fn normalize(config: &mut Value) -> Check<Table> {
                 profile["home"] = host_path(
                     profile.get("home"),
                     &format!("profiles.{name}.home"),
-                    Some("VM_RUNNER_WINDOWS_VM_HOME"),
+                    Some("VM_JOB_RUNNER_WINDOWS_VM_HOME"),
                     &mut captured,
                 )?;
             }
@@ -335,7 +335,7 @@ fn write_agent(
     // launchd opens stdout before the controller receives volume access.
     let home = current_home()?;
     let log = path_string(&format!(
-        "{}/Library/Logs/vm-runner/controller.log",
+        "{}/Library/Logs/vm-job-runner/controller.log",
         home.trim_end_matches('/')
     ));
     let service = json!({

@@ -295,7 +295,7 @@ fn inventory(root: &Path, limit: u64, directories: &mut Vec<File>) -> Check<Vec<
 
 fn write_archive(files: &[Entry], output: impl Write, limit: u64, scope: &str) -> Check<Archive> {
     let mut zip = ZipWriter::new(output, limit, "Guest artifact exceeds size limit");
-    zip.comment(format!("vm-runner-artifacts-v2:{scope}"))?;
+    zip.comment(format!("vm-job-runner-artifacts-v2:{scope}"))?;
     for entry in files {
         entry.copy_to(&mut zip)?;
     }

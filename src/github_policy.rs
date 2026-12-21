@@ -5,8 +5,8 @@ use crate::config::repository_policy;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 
-const DEFAULT_RUNNER_LABEL: &str = "vm-runner";
-const DEFAULT_RUN_LABEL_PREFIX: &str = "vm-runner-run";
+const DEFAULT_RUNNER_LABEL: &str = "vm-job-runner";
+const DEFAULT_RUN_LABEL_PREFIX: &str = "vm-job-runner-run";
 pub(crate) const QUEUE_STATUSES: &[&str] = &["queued", "in_progress", "pending"];
 const INVALID: &str = "Invalid GitHub queue snapshot";
 
