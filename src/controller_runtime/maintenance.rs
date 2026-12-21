@@ -11,6 +11,7 @@ use std::io::{self, IsTerminal, Write};
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use time::{UtcDateTime, format_description};
 
 const MAX_PAGES: usize = 3;
 
@@ -184,25 +185,14 @@ fn scan(
     Ok((rows, summary))
 }
 
-fn utc_now() -> Check<String> {
-    let now = SystemTime::now().duration_since(UNIX_EPOCH)?;
-    let secs = libc::time_t::try_from(now.as_secs())?;
-    let mut parts = std::mem::MaybeUninit::<libc::tm>::uninit();
-    // SAFETY: gmtime_r writes only to the supplied, valid tm allocation.
-    if unsafe { libc::gmtime_r(&secs, parts.as_mut_ptr()) }.is_null() {
-        return Err("Cannot observe UTC time".into());
-    }
-    let parts = unsafe { parts.assume_init() };
-    Ok(format!(
-        "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}.{:06}+00:00",
-        parts.tm_year + 1900,
-        parts.tm_mon + 1,
-        parts.tm_mday,
-        parts.tm_hour,
-        parts.tm_min,
-        parts.tm_sec,
-        now.subsec_micros()
-    ))
+fn utc_timestamp(now: SystemTime) -> Check<String> {
+    let utc = UtcDateTime::UNIX_EPOCH
+        .checked_add(now.duration_since(UNIX_EPOCH)?.try_into()?)
+        .ok_or("Cannot observe UTC time")?;
+    let format = format_description::parse_borrowed::<2>(
+        "[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:6]+00:00",
+    )?;
+    Ok(utc.format(&format)?)
 }
 
 fn observe_host(config: &Value, repository: &str, run_id: i64, attempt: i64) -> Value {
@@ -217,7 +207,7 @@ fn diagnose(
     github: &mut impl GitHub,
     observe: impl FnOnce(&Value, &str, i64, i64) -> Value,
 ) -> Check<Value> {
-    let started = utc_now()?;
+    let started = utc_timestamp(SystemTime::now())?;
     let identity = &config["repositories"][repository];
     if identity["enabled"] != true {
         return Err("Repository is not enabled in the supplied controller configuration".into());
@@ -258,7 +248,8 @@ fn diagnose(
         "final_job_scan": final_job_scan, "indexes": indexes, "host": host,
     }))?;
     let mut result = json!({
-        "started_at": started, "observed_at": utc_now()?, "repository": repository, "run_id": run_id,
+        "started_at": started, "observed_at": utc_timestamp(SystemTime::now())?,
+        "repository": repository, "run_id": run_id,
     });
     let result_fields = result.as_object_mut().ok_or("Invalid queue report")?;
     result_fields.extend(report.as_object().ok_or("Invalid queue report")?.clone());
@@ -409,6 +400,19 @@ mod tests {
         let error = hold_idle_with(&config, &mut github, || panic!("must not prompt")).unwrap_err();
         assert!(error.to_string().contains("Unfinished Actions receipt"));
         assert!(github.seen.is_empty());
+    }
+
+    #[test]
+    fn queue_timestamp_preserves_utc_offset_and_microseconds() {
+        assert_eq!(
+            utc_timestamp(UNIX_EPOCH + Duration::new(951_827_696, 123_456_999)).unwrap(),
+            "2000-02-29T12:34:56.123456+00:00"
+        );
+        assert_eq!(
+            utc_timestamp(UNIX_EPOCH).unwrap(),
+            "1970-01-01T00:00:00.000000+00:00"
+        );
+        assert!(utc_timestamp(UNIX_EPOCH - Duration::from_secs(1)).is_err());
     }
 
     #[test]
