@@ -196,10 +196,6 @@ fn plan(
         argv: options.argv.clone(),
         environment: prepared.environment,
         tools_root: prepared.tools_root,
-        workspace: "{workspace}".into(),
-        artifacts: "{artifacts}".into(),
-        directory: "{work}".into(),
-        lease: "{lease}".into(),
         source_commit: text(&source, "commit")?,
         source_fingerprint: text(&source, "contentSha256")?,
         selection_file: text(selection, "file")?,
@@ -376,6 +372,9 @@ mod tests {
                 "$(literal); &",
                 "{other}",
                 "{workspace}",
+                "{artifacts}",
+                "{work}",
+                "{lease}",
             ];
             arguments.extend(guest);
             let mut options = args(&arguments);
@@ -447,6 +446,7 @@ mod tests {
                 Some(&Value::Null)
             );
             assert_eq!(environment["CUSTOM"], "{workspace}");
+            assert_eq!(environment["VM_RUNNER_ARTIFACTS_DIR"], "{artifacts}");
             let argv = &step.argv;
             assert_eq!(argv[argv.len() - guest.len() + 1..], guest[1..]);
             let archive = fs::File::open(staging.join("workspace.archive"))?;

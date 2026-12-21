@@ -1633,6 +1633,13 @@ actual=$(/usr/bin/shasum -a 256 < "$2/received")
         let workspace = format!("{work}/source with spaces");
         let artifacts = format!("{work}/artifacts with spaces");
         fs::create_dir(&workspace)?;
+        let paths = GuestPaths {
+            workspace,
+            work,
+            artifacts,
+            tools_root: None,
+            lease: "fixture".into(),
+        };
         let step = crate::workspace_command::native_step(
             crate::workspace_command::Request {
                 windows: false,
@@ -1647,14 +1654,10 @@ actual=$(/usr/bin/shasum -a 256 < "$2/received")
                 ]),
                 environment: Default::default(),
                 tools_root: None,
-                workspace,
-                artifacts: artifacts.clone(),
-                directory: work,
-                lease: String::new(),
-                source_commit: String::new(),
-                source_fingerprint: String::new(),
-                selection_file: String::new(),
-                selection_sha256: String::new(),
+                source_commit: "a".repeat(40),
+                source_fingerprint: "b".repeat(64),
+                selection_file: ".vm-runner-source-files.json".into(),
+                selection_sha256: "c".repeat(64),
                 sources: false,
             },
             3.0,
@@ -1662,7 +1665,8 @@ actual=$(/usr/bin/shasum -a 256 < "$2/received")
         )?;
         assert_eq!(step.timeout, 3.0);
         assert!(step.stdin);
-        let argv = execution_argv(&Value::Null, &step)?;
+        let command = paths.expanded(&step, false)?;
+        let argv = execution_argv(&Value::Null, &command)?;
         let payload = b"\0\xff\n";
         let mut input = tempfile::tempfile()?;
         input.write_all(payload)?;
@@ -1672,7 +1676,10 @@ actual=$(/usr/bin/shasum -a 256 < "$2/received")
         let output = command.output()?;
         assert_eq!(output.status.code(), Some(7));
         assert_eq!(output.stdout, b"started\n\0\xff\n");
-        assert_eq!(fs::metadata(artifacts)?.permissions().mode() & 0o777, 0o700);
+        assert_eq!(
+            fs::metadata(paths.artifacts)?.permissions().mode() & 0o777,
+            0o700
+        );
         let existing = command.output()?;
         assert!(!existing.status.success());
         assert!(existing.stdout.is_empty());

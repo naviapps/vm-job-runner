@@ -16,10 +16,6 @@ pub(crate) struct Request {
     pub argv: Vec<String>,
     pub environment: Map<String, Value>,
     pub tools_root: Option<String>,
-    pub workspace: String,
-    pub artifacts: String,
-    pub directory: String,
-    pub lease: String,
     pub source_commit: String,
     pub source_fingerprint: String,
     pub selection_file: String,
@@ -53,9 +49,9 @@ pub(crate) struct Preparation {
     pub maximum_bytes: u64,
 }
 
-fn expand(value: &str, replacements: [(&str, Option<&str>); 4]) -> Check<String> {
+fn expand(value: &str, replacements: &[(&str, Option<&str>)]) -> Check<String> {
     let mut expanded = value.to_owned();
-    for (placeholder, replacement) in replacements {
+    for &(placeholder, replacement) in replacements {
         if expanded.contains(placeholder) {
             expanded = expanded.replace(
                 placeholder,
@@ -191,7 +187,7 @@ pub(crate) fn preflight(request: Preflight<'_>) -> Check<Preparation> {
     if request.windows {
         let executable = expand(
             &argv[0],
-            [
+            &[
                 ("{tools_root}", Some(tools_root.as_deref().unwrap_or(""))),
                 ("{workspace}", Some(r"C:\workspace")),
                 ("{artifacts}", Some(r"C:\artifacts")),
@@ -212,12 +208,7 @@ pub(crate) fn preflight(request: Preflight<'_>) -> Check<Preparation> {
 }
 
 fn command_data(request: &Request) -> Check<Command> {
-    let replacements = [
-        ("{workspace}", Some(request.workspace.as_str())),
-        ("{artifacts}", Some(request.artifacts.as_str())),
-        ("{lease}", Some(request.lease.as_str())),
-        ("{tools_root}", request.tools_root.as_deref()),
-    ];
+    let replacements = &[("{tools_root}", request.tools_root.as_deref())];
     let argv: Vec<String> = request
         .argv
         .iter()
@@ -235,11 +226,11 @@ fn command_data(request: &Request) -> Check<Command> {
     // A transported working tree has no Git metadata. Bind producer receipts
     // to the observed parent commit and the actual captured files instead.
     environment.extend(guest_metadata([
-        ("VM_RUNNER_ARTIFACTS_DIR", json!(request.artifacts)),
+        ("VM_RUNNER_ARTIFACTS_DIR", json!("{artifacts}")),
         (
             "VM_RUNNER_SOURCE_MANIFEST",
             json!(request.sources.then(|| join(
-                &request.directory,
+                "{work}",
                 "sources/manifest.json",
                 request.windows
             ))),
@@ -247,7 +238,7 @@ fn command_data(request: &Request) -> Check<Command> {
         (
             "VM_RUNNER_SOURCE_FILES",
             json!(join(
-                &request.workspace,
+                "{workspace}",
                 &request.selection_file,
                 request.windows
             )),
@@ -265,7 +256,7 @@ fn command_data(request: &Request) -> Check<Command> {
     if request.sources {
         environment.insert(
             "GIT_CONFIG_GLOBAL".into(),
-            json!(join(&request.directory, "gitconfig", request.windows)),
+            json!(join("{work}", "gitconfig", request.windows)),
         );
         environment.insert("GIT_CONFIG_NOSYSTEM".into(), json!("1"));
         environment.insert("GIT_TERMINAL_PROMPT".into(), json!("0"));
@@ -293,7 +284,7 @@ pub(crate) fn native_step(request: Request, timeout: f64, stdin: bool) -> Check<
             "-c".into(),
             TART_COMMAND.into(),
             "direct-workspace".into(),
-            request.artifacts,
+            "{artifacts}".into(),
         ];
         wrapped.append(&mut argv);
         argv = wrapped;
@@ -301,7 +292,7 @@ pub(crate) fn native_step(request: Request, timeout: f64, stdin: bool) -> Check<
     Ok(GuestCommand {
         argv,
         env: environment,
-        cwd: Some(request.workspace),
+        cwd: Some("{workspace}".into()),
         timeout,
         stdin,
     })
