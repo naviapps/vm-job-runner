@@ -512,18 +512,11 @@ directory. The restored file is published with mode `0700` after verification.
 
 ## Read one local receipt
 
-For offline verification on macOS or Linux, install only the receipt command
-from a reviewed VM Runner commit. Use the [host installation](../README.md#install)
-for workspace execution and live artifact collection.
-
-```sh
-cargo install --locked --git https://github.com/naviapps/vm-runner.git \
-  --rev FULL_COMMIT_SHA --bin vm-runner-receipt
-```
-
-To keep an older installation intact, pass `--root /absolute/path/to/new/root`.
-Use the host installation command to update an installation that includes
-both executables.
+For offline verification on macOS or Linux, follow the
+[host installation](../README.md#install) with `--bin vm-runner-receipt` as
+the only `--bin` option and run `vm-runner-receipt --help` to check the install.
+Use its own installation directory to keep a previous version available.
+Install both executables for workspace execution and live artifact collection.
 
 Use the exact job directory printed by the local runner or its recorded
 `lease.json` path to produce a small JSON record for a handoff or checkpoint:

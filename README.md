@@ -9,15 +9,18 @@ artifact tools, and Windows guest helper are native Rust executables.
 
 ## Install
 
-Install the host commands on macOS or Linux with Cargo and a native linker.
-Replace `FULL_COMMIT_SHA` with a reviewed VM Runner commit. Use the Rust
-version pinned in that revision's [rust-toolchain](rust-toolchain) to reproduce its
-build. Supported toolchains meet the minimum in [Cargo.toml](Cargo.toml).
+Install the host commands on macOS or Linux with rustup and a native linker.
+Set `vm_runner_revision` to a reviewed VM Runner commit and `vm_runner_rust`
+to the version in that revision's [rust-toolchain](rust-toolchain).
+See [Cargo.toml](Cargo.toml) for the minimum supported Rust version.
 
 ```sh
+vm_runner_revision=FULL_COMMIT_SHA
+vm_runner_rust=PINNED_RUST_VERSION
 vm_runner_installation="/absolute/path/to/vm-runner-installation"
-cargo install --locked --git https://github.com/naviapps/vm-runner.git \
-  --rev FULL_COMMIT_SHA --root "$vm_runner_installation" \
+rustup toolchain install "$vm_runner_rust" --profile minimal
+cargo +"$vm_runner_rust" install --locked --git https://github.com/naviapps/vm-runner.git \
+  --rev "$vm_runner_revision" --root "$vm_runner_installation" \
   --bin vm-runner --bin vm-runner-receipt vm-runner
 export PATH="$vm_runner_installation/bin:$PATH"
 vm-runner --help

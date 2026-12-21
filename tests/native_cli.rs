@@ -3,22 +3,27 @@
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::fs;
+use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 
 const RUNNER: &str = env!("CARGO_BIN_EXE_vm-runner");
 const RECEIPT: &str = env!("CARGO_BIN_EXE_vm-runner-receipt");
 
-fn run(root: &Path, arguments: &[&str]) -> Output {
-    Command::new(RUNNER)
+fn runner(root: &Path, arguments: &[&str]) -> Command {
+    let mut command = Command::new(RUNNER);
+    command
         .args(arguments)
         .current_dir(root)
         .env_clear()
         .env("HOME", root)
-        .env("PATH", root.join("missing-host-tools"))
-        .output()
-        .unwrap()
+        .env("PATH", root.join("missing-host-tools"));
+    command
+}
+
+fn run(root: &Path, arguments: &[&str]) -> Output {
+    runner(root, arguments).output().unwrap()
 }
 
 #[test]
@@ -30,15 +35,22 @@ fn native_example_and_config_only_preflight_require_no_runtime_or_host_state() {
     assert_eq!(example.stdout, include_bytes!("../config.example.toml"));
     assert_eq!(fs::read_dir(path).unwrap().count(), 0);
 
-    let config = path.join("local.toml");
-    fs::write(&config, example.stdout).unwrap();
-    let arguments = [
-        "--config",
-        config.to_str().unwrap(),
-        "preflight",
-        "--config-only",
-    ];
-    let result = run(path, &arguments);
+    let mut check = runner(
+        path,
+        &["--config", "/dev/stdin", "preflight", "--config-only"],
+    )
+    .stdin(Stdio::piped())
+    .stdout(Stdio::piped())
+    .stderr(Stdio::piped())
+    .spawn()
+    .unwrap();
+    check
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(&example.stdout)
+        .unwrap();
+    let result = check.wait_with_output().unwrap();
     assert!(result.status.success(), "{:?}", result.stderr);
     assert_eq!(
         serde_json::from_slice::<Value>(&result.stdout).unwrap(),
@@ -47,8 +59,16 @@ fn native_example_and_config_only_preflight_require_no_runtime_or_host_state() {
             "profiles": ["macos-26", "macos-27", "windows-11"]
         })
     );
-    assert_eq!(fs::read_dir(path).unwrap().count(), 1);
+    assert_eq!(fs::read_dir(path).unwrap().count(), 0);
+
+    let config = path.join("local.toml");
     fs::write(&config, "[host]\nstate = \"relative\"\n[profiles]\n").unwrap();
+    let arguments = [
+        "--config",
+        config.to_str().unwrap(),
+        "preflight",
+        "--config-only",
+    ];
     let rejected = run(path, &arguments);
     assert_eq!(rejected.status.code(), Some(2));
     assert!(rejected.stdout.is_empty());
