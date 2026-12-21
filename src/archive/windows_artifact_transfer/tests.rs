@@ -1,8 +1,8 @@
 use super::{
-    Result, WINDOWS_ARTIFACT_CHUNK_BYTES, WINDOWS_ARTIFACT_CHUNKS_PER_REQUEST, hex_digest,
-    publish_windows_artifact_batches,
+    Result, STANDARD, WINDOWS_ARTIFACT_CHUNK_BYTES, WINDOWS_ARTIFACT_CHUNKS_PER_REQUEST, publish,
 };
-use base64::{Engine, engine::general_purpose::STANDARD};
+use crate::digest::hex_digest;
+use base64::Engine;
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
@@ -33,7 +33,7 @@ impl Publication {
         fetch: impl FnMut(u64, u64) -> Result<Vec<u8>>,
         approve: impl FnOnce() -> Result<()>,
     ) -> Result<()> {
-        publish_windows_artifact_batches(
+        publish(
             &self.staging,
             self.destination.file_name().unwrap(),
             expected.len() as u64,

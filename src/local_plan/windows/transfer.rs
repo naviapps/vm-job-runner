@@ -538,7 +538,7 @@ impl Windows {
                     .ok_or("Missing artifact result parent")?,
             )?;
         let name = destination.file_name().ok_or("Missing artifact filename")?;
-        archive::publish_windows_artifact_batches(
+        archive::windows_artifact_transfer::publish(
             staging.path(),
             name,
             size,

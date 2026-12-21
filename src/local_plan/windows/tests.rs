@@ -459,7 +459,7 @@ fn refused_artifact_publication_leaves_the_destination_absent() -> Check<()> {
         .permissions(fs::Permissions::from_mode(0o700))
         .tempdir_in(&fixture.job.directory)?;
     let digest = hex_digest(&Sha256::digest(b"a"));
-    let error = archive::publish_windows_artifact_batches(
+    let error = archive::windows_artifact_transfer::publish(
         staging.path(),
         name,
         1,
