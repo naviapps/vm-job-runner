@@ -30,8 +30,13 @@ memory = 8192
 vm-job-runner --config local.toml preflight --config-only
 ```
 
-The first job can download the pinned image. For Windows, use the configuration
-from [Parallels setup](../../docs/OPERATIONS.md#windows-arm64) and skip the Tart setup.
+The first job can download the pinned image. Run it when no local VM is running
+in the configured `tart_home`. If a controller already uses that Tart inventory,
+use its [state directory](../../docs/OPERATIONS.md#macos-profile-adoption-and-storage-migration)
+for `host.state`.
+
+For Windows, use the configuration from
+[Parallels setup](../../docs/OPERATIONS.md#windows-arm64) and skip the Tart setup.
 
 ## Prepare the sample project
 
