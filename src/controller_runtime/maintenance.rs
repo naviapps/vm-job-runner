@@ -381,8 +381,11 @@ mod tests {
                 ..Default::default()
             };
             assert!(hold_idle_with(&config, &mut github, || panic!("must not prompt")).is_err());
-            let _worker =
+            assert!(github.replies.is_empty());
+            let worker =
                 state_journal::acquire(directory.path(), OsStr::new("controller.lock")).unwrap();
+            // A parallel test can fork and hold an inherited descriptor until exec.
+            flock(&worker, FlockOperation::Unlock).unwrap();
         }
         let job = directory
             .path()
