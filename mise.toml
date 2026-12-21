@@ -1,5 +1,5 @@
 [tools]
-rust = { version = "1.100.1", profile = "minimal", components = "rustfmt,clippy", os = [
+rust = { version = "{{ read_file(path='rust-toolchain') | trim }}", profile = "minimal", components = "rustfmt,clippy", os = [
   "macos",
   "linux",
 ] }

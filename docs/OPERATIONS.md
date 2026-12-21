@@ -743,7 +743,7 @@ local commands, source ZIP transfer, and artifact collection.
 ./scripts/build-windows-helper.ps1
 ```
 
-[The script](../scripts/build-windows-helper.ps1) installs the Rust toolchain pinned in [mise.toml](../mise.toml),
+[The script](../scripts/build-windows-helper.ps1) installs the Rust toolchain pinned in [rust-toolchain](../rust-toolchain),
 runs the helper tests, builds `target/aarch64-pc-windows-msvc/release/vm-runner-source-pack.exe`,
 checks its protocol, and prints its lowercase SHA-256.
 

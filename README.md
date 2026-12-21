@@ -11,7 +11,7 @@ artifact tools, and Windows guest helper are native Rust executables.
 
 Install the host commands on macOS or Linux with Cargo and a native linker.
 Replace `FULL_COMMIT_SHA` with a reviewed VM Runner commit. Use the Rust
-version pinned in that revision's [mise.toml](mise.toml) to reproduce its
+version pinned in that revision's [rust-toolchain](rust-toolchain) to reproduce its
 build. Supported toolchains meet the minimum in [Cargo.toml](Cargo.toml).
 
 ```sh
@@ -41,13 +41,7 @@ versioned commands. Windows guests need the pinned
 Validate the bundled configuration on macOS or Linux before provisioning a VM.
 
 ```sh
-(
-  set -eu
-  check_directory=$(mktemp -d)
-  trap 'rm -f "$check_directory/local.toml"; rmdir "$check_directory"' 0
-  vm-runner config-example >"$check_directory/local.toml"
-  vm-runner --config "$check_directory/local.toml" preflight --config-only
-)
+vm-runner config-example | vm-runner --config /dev/stdin preflight --config-only
 ```
 
 The command prints JSON listing the example profile and repository names.

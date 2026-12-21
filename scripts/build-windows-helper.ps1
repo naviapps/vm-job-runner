@@ -10,11 +10,11 @@ if (!$IsWindows -or [System.Runtime.InteropServices.RuntimeInformation]::OSArchi
 Push-Location -LiteralPath "$PSScriptRoot/.."
 try {
     $target = 'aarch64-pc-windows-msvc'
-    $pin = @(Select-String -LiteralPath mise.toml -Pattern '^rust = \{ version = "([0-9]+\.[0-9]+\.[0-9]+)"')
-    if ($pin.Count -ne 1) {
-        throw 'Expected one pinned Rust toolchain in mise.toml'
+    $pin = (Get-Content -LiteralPath rust-toolchain -Raw).Trim()
+    if ($pin -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
+        throw 'Expected a pinned Rust version in rust-toolchain'
     }
-    $toolchain = "$($pin[0].Matches[0].Groups[1].Value)-$target"
+    $toolchain = "$pin-$target"
     rustup toolchain install $toolchain --profile minimal
 
     $build = @(
