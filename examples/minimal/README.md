@@ -6,26 +6,33 @@ Its JSON result records the guest platform, process architecture and input diges
 
 Install [VM Runner](../../README.md#install) and
 [configure and probe a VM profile](../../docs/OPERATIONS.md#configuration-and-first-probe).
-Clone the repository into a fresh directory. Extract the sample files from the
-reviewed commit used for installation into a separate new project.
+Use the full lowercase commit SHA from the installation step. The commands fetch
+that commit into a temporary repository and create a new project with the sample files.
 
 ```sh
 vm_runner_revision=FULL_COMMIT_SHA
-vm_runner_source=/absolute/path/to/vm-runner-source
-example_project=/absolute/path/to/vm-runner-example
-example_results=/absolute/path/to/vm-runner-example-results
+example_project="/absolute/path/to/vm-runner-example"
+example_results="/absolute/path/to/vm-runner-example-results"
 (
   set -eu
-  git clone --no-checkout --template= https://github.com/naviapps/vm-runner.git "$vm_runner_source"
-  sample_archive="$vm_runner_source/minimal-source.tar"
-  trap 'rm -f "$sample_archive"' EXIT
-  git -C "$vm_runner_source" archive --format=tar --output="$sample_archive" \
-    "${vm_runner_revision}^{commit}:examples/minimal/source"
+  sample_source=$(mktemp -d)
+  trap 'rm -rf "$sample_source"' EXIT
+  git -C "$sample_source" init --quiet --bare --template= --object-format=sha1
+  git -C "$sample_source" fetch --depth=1 --no-tags -- \
+    https://github.com/naviapps/vm-runner.git "$vm_runner_revision"
+  fetched_revision=$(git -C "$sample_source" rev-parse --verify 'FETCH_HEAD^{commit}')
+  if [ "$fetched_revision" != "$vm_runner_revision" ]; then
+    printf '%s\n' 'Set vm_runner_revision to the full commit SHA used for installation.' >&2
+    exit 1
+  fi
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ATTR_NOSYSTEM=1
+  sample_archive="$sample_source/minimal-source.tar"
+  git -C "$sample_source" -c core.attributesFile=/dev/null archive --output="$sample_archive" \
+    'FETCH_HEAD:examples/minimal/source'
   mkdir "$example_project"
   tar -xf "$sample_archive" -C "$example_project"
-  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ATTR_NOSYSTEM=1
   git -C "$example_project" init --initial-branch=main --template=
-  git -C "$example_project" add .
+  git -C "$example_project" -c core.attributesFile=/dev/null add --force .
   git -C "$example_project" -c user.name="VM Runner Example" \
     -c user.email="example@example.invalid" -c commit.gpgSign=false \
     commit -m "Add independent verification sample"
