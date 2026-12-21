@@ -6,19 +6,23 @@ Its JSON result records the guest platform, process architecture and input diges
 
 Install [VM Runner](../../README.md#install) and
 [configure and probe a VM profile](../../docs/OPERATIONS.md#configuration-and-first-probe).
-Check out the same reviewed commit used for installation. Use fresh directories
-for the checkout and the sample project.
+Clone the repository into a fresh directory. Extract the sample files from the
+reviewed commit used for installation into a separate new project.
 
 ```sh
+vm_runner_revision=FULL_COMMIT_SHA
 vm_runner_source=/absolute/path/to/vm-runner-source
 example_project=/absolute/path/to/vm-runner-example
 example_results=/absolute/path/to/vm-runner-example-results
 (
   set -eu
-  git clone https://github.com/naviapps/vm-runner.git "$vm_runner_source"
-  git -C "$vm_runner_source" checkout --detach FULL_COMMIT_SHA
+  git clone --no-checkout --template= https://github.com/naviapps/vm-runner.git "$vm_runner_source"
+  sample_archive="$vm_runner_source/minimal-source.tar"
+  trap 'rm -f "$sample_archive"' EXIT
+  git -C "$vm_runner_source" archive --format=tar --output="$sample_archive" \
+    "${vm_runner_revision}^{commit}:examples/minimal/source"
   mkdir "$example_project"
-  cp -R "$vm_runner_source/examples/minimal/source/." "$example_project/"
+  tar -xf "$sample_archive" -C "$example_project"
   export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ATTR_NOSYSTEM=1
   git -C "$example_project" init --initial-branch=main --template=
   git -C "$example_project" add .
