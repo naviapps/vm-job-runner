@@ -379,7 +379,8 @@ credentials stay on the host.
 
 Both local commands exit 0 after successful execution and cleanup, 1 for a
 recorded job failure or interruption, or 2 for a CLI error. Each job has a
-UUID, private result directory, `vm.log` and durable `lease.json`. The receipt
+UUID, private result directory and `vm.log`. The runner records progress in
+`active-lease.json` and publishes `lease.json` after successful cleanup. The receipt
 records ownership, VM identity, execution and cleanup outcomes, artifact
 hashes and the caller's test evidence in `context`. Use the project's native
 acceptance criteria to interpret that evidence.
@@ -550,10 +551,12 @@ On Parallels, the option requires a completed upload and compares
 also includes Git metadata and differs from the workspace content digest.
 Caller-provided context stays in `lease.json` for the caller to interpret.
 
-Failed or unfinished runs can be inspected without `--require-success`. That
-option requires a recorded finished state and zero exit code. The command needs
-no controller configuration and does not query a VM. Use project-owned evidence
-for test assertions and check actual VM state separately when required.
+To inspect a recorded failure after cleanup, omit `--require-success`. That
+option requires a recorded finished state and zero exit code. For jobs that
+still have only `active-lease.json`, see [controller recovery](OPERATIONS.md#start-and-recover-the-controller).
+The command needs no controller configuration and does not query a VM. Use
+project-owned evidence for test assertions and check actual VM state separately
+when required.
 
 For failure triage, add `--diagnostics`. The JSON includes recorded phase states
 and durations, which failure fields were set, and the path to the ordinary

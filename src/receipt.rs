@@ -1,8 +1,9 @@
 use crate::Check;
 use crate::archive::{MAXIMUM_BYTES, hex_digest, open_directory, open_file_at};
 use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
-use serde_json::{Map, Number, Value, json};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use std::collections::BTreeSet;
 use std::ffi::OsStr;
 use std::fmt;
 use std::fs;
@@ -170,7 +171,8 @@ fn parse_receipt(
     path: &Path,
     expected: Option<&JobIdentity>,
 ) -> Check<Receipt> {
-    let UniqueValue(record) = serde_json::from_slice(data)?;
+    serde_json::from_slice::<UniqueFields>(data)?;
+    let record: Value = serde_json::from_slice(data)?;
     let invalid = "Invalid lease metadata";
     let lease = record["lease"]
         .as_str()
@@ -328,71 +330,61 @@ pub(crate) fn diagnostics(directory: &Path, record: &Value) -> Check<Value> {
     }))
 }
 
-// serde_json::Value normally accepts duplicate object keys. Reject them even in ignored fields.
-struct UniqueValue(Value);
+// Check keys even in ignored fields and leave number decoding to serde_json::Value.
+struct UniqueFields;
 
-impl<'de> Deserialize<'de> for UniqueValue {
+impl<'de> Deserialize<'de> for UniqueFields {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        deserializer.deserialize_any(UniqueVisitor).map(Self)
+        deserializer.deserialize_any(Self)
     }
 }
 
-struct UniqueVisitor;
-
-impl<'de> Visitor<'de> for UniqueVisitor {
-    type Value = Value;
+impl<'de> Visitor<'de> for UniqueFields {
+    type Value = Self;
 
     fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("a JSON value")
     }
 
-    fn visit_bool<E: de::Error>(self, value: bool) -> Result<Value, E> {
-        Ok(Value::Bool(value))
+    fn visit_bool<E: de::Error>(self, _: bool) -> Result<Self, E> {
+        Ok(self)
     }
 
-    fn visit_i64<E: de::Error>(self, value: i64) -> Result<Value, E> {
-        Ok(Value::Number(value.into()))
+    fn visit_i64<E: de::Error>(self, _: i64) -> Result<Self, E> {
+        Ok(self)
     }
 
-    fn visit_u64<E: de::Error>(self, value: u64) -> Result<Value, E> {
-        Ok(Value::Number(value.into()))
+    fn visit_u64<E: de::Error>(self, _: u64) -> Result<Self, E> {
+        Ok(self)
     }
 
-    fn visit_f64<E: de::Error>(self, value: f64) -> Result<Value, E> {
-        Number::from_f64(value)
-            .map(Value::Number)
-            .ok_or_else(|| E::custom("Invalid JSON number"))
+    fn visit_f64<E: de::Error>(self, _: f64) -> Result<Self, E> {
+        Ok(self)
     }
 
-    fn visit_str<E: de::Error>(self, value: &str) -> Result<Value, E> {
-        Ok(Value::String(value.to_owned()))
+    fn visit_str<E: de::Error>(self, _: &str) -> Result<Self, E> {
+        Ok(self)
     }
 
-    fn visit_string<E: de::Error>(self, value: String) -> Result<Value, E> {
-        Ok(Value::String(value))
+    fn visit_unit<E: de::Error>(self) -> Result<Self, E> {
+        Ok(self)
     }
 
-    fn visit_unit<E: de::Error>(self) -> Result<Value, E> {
-        Ok(Value::Null)
+    fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<Self, A::Error> {
+        while sequence.next_element::<Self>()?.is_some() {}
+        Ok(self)
     }
 
-    fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<Value, A::Error> {
-        let mut values = Vec::new();
-        while let Some(UniqueValue(value)) = sequence.next_element()? {
-            values.push(value);
-        }
-        Ok(Value::Array(values))
-    }
-
-    fn visit_map<A: MapAccess<'de>>(self, mut object: A) -> Result<Value, A::Error> {
-        let mut fields = Map::new();
-        while let Some((key, UniqueValue(value))) = object.next_entry()? {
-            if fields.insert(key, value).is_some() {
+    fn visit_map<A: MapAccess<'de>>(self, mut object: A) -> Result<Self, A::Error> {
+        let mut fields = BTreeSet::new();
+        while let Some(key) = object.next_key::<String>()? {
+            if !fields.insert(key) {
                 return Err(de::Error::custom(
                     "Local lease receipt contains duplicate JSON fields",
                 ));
             }
+            object.next_value::<Self>()?;
         }
-        Ok(Value::Object(fields))
+        Ok(self)
     }
 }

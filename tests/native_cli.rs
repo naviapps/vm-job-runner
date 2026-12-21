@@ -254,6 +254,51 @@ fn native_host_operations_work_with_only_the_bundled_binaries() {
 }
 
 #[test]
+fn receipt_diagnostics_read_fractional_timings_and_reject_duplicate_fields() {
+    let root = tempfile::tempdir().unwrap();
+    let receipt = root.path().join("lease.json");
+    let record = r#"{
+        "schema": 1,
+        "lease": "01234567-89ab-4cde-8f01-23456789abcd",
+        "state": "finished",
+        "exitCode": 0,
+        "timings": [
+            {"name": "operation", "status": "completed", "seconds": 0.125},
+            {"name": "cleanup-vm", "status": "completed", "seconds": 2.5e-3}
+        ],
+        "context": {"results": [{"name": "fixture"}]}
+    }"#;
+    let inspect = |data: &str| {
+        fs::write(&receipt, data).unwrap();
+        Command::new(RECEIPT)
+            .arg(&receipt)
+            .args(["--require-success", "--diagnostics"])
+            .output()
+            .unwrap()
+    };
+
+    let result = inspect(record);
+    assert!(result.status.success(), "{:?}", result.stderr);
+    let summary: Value = serde_json::from_slice(&result.stdout).unwrap();
+    let phases = &summary["diagnostics"]["phases"];
+    assert_eq!(phases[0]["seconds"].as_f64(), Some(0.125));
+    assert_eq!(phases[1]["seconds"].as_f64(), Some(0.0025));
+
+    for duplicate in [
+        record.replace(r#""schema": 1,"#, r#""schema": 1, "schema": 1,"#),
+        record.replace(
+            r#""name": "fixture""#,
+            r#""name": "fixture", "name": "other""#,
+        ),
+    ] {
+        let rejected = inspect(&duplicate);
+        assert_eq!(rejected.status.code(), Some(2));
+        assert!(rejected.stdout.is_empty());
+        assert!(String::from_utf8_lossy(&rejected.stderr).contains("duplicate JSON fields"));
+    }
+}
+
+#[test]
 fn scratch_tart_collection_extracts_the_archive_and_reports_its_receipt() {
     let root = tempfile::Builder::new()
         .permissions(fs::Permissions::from_mode(0o700))
