@@ -712,14 +712,25 @@ activated OS, installed tools and a clean, powered-off baseline. Use a
 Open Parallels Desktop as the controller user and complete any first-run prompts
 before probing. If `prlctl` cannot initialize in unattended mode, open Parallels
 Desktop in that user's logged-in session and confirm that `prlctl list -a` sees
-the designated stopped VM before retrying. If
-converting an existing VM, keep a backup until the replacement passes native
-acceptance. Set `dedicated = true` explicitly if its registered name does not
-start with `vm-job-runner-`. The controller still requires the exact registered UUID,
-name, home and baseline. Jobs restore that baseline, so keep interactive work in
-a separate VM. Enable
-Parallels guest control explicitly while disabling folder, clipboard, app, audio
-and automatic peripheral sharing. Preserve TPM, Secure Boot and activation.
+the designated stopped VM before retrying. If converting an existing VM, keep a
+backup until the replacement passes native acceptance. Set `dedicated = true`
+explicitly if its registered name does not start with `vm-job-runner-`. Jobs
+restore the configured baseline, so keep interactive work in a separate VM.
+
+Enable Parallels guest control and preserve Windows activation. The runner
+checks the following fields in `prlctl list -i -j` before startup. See the
+[sharing policy](../src/windows_host_policy.rs).
+
+- Disable `Host Shared Folders`, `Guest Shared Folders`, `Shared Profile` and
+  `SmartMount`.
+- Turn off `Shared clipboard mode`, `Shared cloud`, `Host-to-guest apps sharing`
+  and `Guest-to-host apps sharing`.
+- Turn off `Automatic sharing cameras`, `Automatic sharing bluetooth`,
+  `Automatic sharing smart cards` and `Automatic sharing gamepads`.
+- Turn off `Share host location` and `Public SSH keys synchronization`.
+- Remove or disable the sound device (`Hardware.sound0`).
+- Keep `TPM enabled` set to `yes` and `EFI Secure boot` set to `on`.
+
 Boot readiness waits for a logged-in, unlocked input desktop as well as guest
 control. An early PowerShell response alone does not make the desktop ready.
 Prepare the native session and its login, lock and sleep policies as the VM
@@ -788,12 +799,31 @@ if present.
 
 ### Publish a Windows baseline
 
+While preparing the guest, read its Windows build number in PowerShell. Use the
+result as the integer `os_build` in the [private profile](#configuration-reference).
+See the [Windows operating system properties](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-operatingsystem).
+
+```powershell
+(Get-CimInstance Win32_OperatingSystem).BuildNumber
+```
+
 After installing and checking tools, disconnect setup media, remove setup
 inputs and recheck isolation. Shut down the guest cleanly. Register it in
 Parallels for the controller user and create a powered-off baseline snapshot.
-Record its snapshot GUID, exact home/name/UUID, and Windows build in the
-[private profile](#configuration-reference). The provider requires the
-designated stopped VM and restores that same baseline after each job.
+Inspect the designated VM and its snapshots from the host with the read-only
+commands in the [Parallels CLI reference](https://download.parallels.com/desktop/v19/docs/en_US/Parallels%20Desktop%20Command-Line%20Reference.pdf#page=14).
+
+```sh
+prlctl='/absolute/path/to/prlctl'
+vm_id='DEDICATED_VM_UUID'
+"$prlctl" list -i -j "$vm_id"
+"$prlctl" snapshot-list "$vm_id" -j
+```
+
+Use the listed `ID`, `Name` and `Home` for `vm_id`, `vm_name` and `home`.
+Confirm the VM's `State` is `stopped`. Use the designated snapshot's GUID for
+`baseline` and confirm its `state` is `poweroff`. The runner restores that
+snapshot after each job.
 
 ```sh
 vm-job-runner --config local.toml preflight --config-only
