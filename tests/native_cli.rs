@@ -31,7 +31,7 @@ fn native_example_and_config_only_preflight_require_no_runtime_or_host_state() {
     assert_eq!(fs::read_dir(path).unwrap().count(), 0);
 
     let config = path.join("local.toml");
-    fs::write(&config, "[host]\nstate = \"~/state\"\n[profiles]\n").unwrap();
+    fs::write(&config, example.stdout).unwrap();
     let arguments = [
         "--config",
         config.to_str().unwrap(),
@@ -42,9 +42,12 @@ fn native_example_and_config_only_preflight_require_no_runtime_or_host_state() {
     assert!(result.status.success(), "{:?}", result.stderr);
     assert_eq!(
         serde_json::from_slice::<Value>(&result.stdout).unwrap(),
-        json!({"repositories": [], "profiles": []})
+        json!({
+            "repositories": ["example/desktop-app"],
+            "profiles": ["macos-26", "macos-27", "windows-11"]
+        })
     );
-    assert!(!path.join("state").exists());
+    assert_eq!(fs::read_dir(path).unwrap().count(), 1);
     fs::write(&config, "[host]\nstate = \"relative\"\n[profiles]\n").unwrap();
     let rejected = run(path, &arguments);
     assert_eq!(rejected.status.code(), Some(2));
@@ -52,7 +55,7 @@ fn native_example_and_config_only_preflight_require_no_runtime_or_host_state() {
     assert!(
         String::from_utf8_lossy(&rejected.stderr).contains("host.state must be an absolute path")
     );
-    assert!(!path.join("state").exists());
+    assert_eq!(fs::read_dir(path).unwrap().count(), 1);
 }
 
 #[test]
