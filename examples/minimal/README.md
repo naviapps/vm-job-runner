@@ -19,7 +19,8 @@ example_results=/absolute/path/to/vm-runner-example-results
   git -C "$vm_runner_source" checkout --detach FULL_COMMIT_SHA
   mkdir "$example_project"
   cp -R "$vm_runner_source/examples/minimal/source/." "$example_project/"
-  git -C "$example_project" init --initial-branch=main
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ATTR_NOSYSTEM=1
+  git -C "$example_project" init --initial-branch=main --template=
   git -C "$example_project" add .
   git -C "$example_project" -c user.name="VM Runner Example" \
     -c user.email="example@example.invalid" -c commit.gpgSign=false \
