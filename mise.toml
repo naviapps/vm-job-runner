@@ -31,11 +31,11 @@ run = [
   "dprint check --config .dprint.json -- .dprint.json .github docs examples README.md Cargo.toml config.example.toml mise.toml",
   "sh -n examples/minimal/source/check.sh",
   "shellcheck -- examples/minimal/source/check.sh",
-  "actionlint -shellcheck=shellcheck",
+  "arbitre --profile=correctness --no-online --config-file /dev/null --shellcheck=shellcheck --pyflakes=",
 ]
 
 [tasks.lint.tools]
-actionlint = "1.7.12"
+"github:jdx/arbitre" = "3.1.0"
 dprint = "{{ vars.dprint_version }}"
 shellcheck = "0.12.0"
 

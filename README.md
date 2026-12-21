@@ -102,7 +102,8 @@ Use `mise exec -- cargo run --locked -- --help` for the main CLI from
 a checkout. Run the companion with `--bin vm-runner-receipt`.
 
 [Source CI](.github/workflows/check.yml) runs the checks with the tools pinned
-in [mise.toml](mise.toml). The document and workflow tools are loaded only for
+in [mise.toml](mise.toml). `mise run lint` uses Arbitre and ShellCheck for offline
+workflow lint. The document and workflow tools are loaded only for
 `mise run lint` and `mise run format`. `mise run check-rust` includes the
 installed CLI fixture. Use `mise run check-package` to run just that fixture.
 The fixtures need no VM or controller configuration. The
