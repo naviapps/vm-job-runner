@@ -75,12 +75,17 @@ recovery can need to restore that exact owned VM again. An identity change
 blocks execution and destructive cleanup. Keep the journal and logs and follow
 [controller recovery](OPERATIONS.md#start-and-recover-the-controller).
 
+### Recover Actions artifacts
+
 Finish pending artifact recovery with the original controller and reviewed
-helper before switching releases. For a terminal Actions job, the controller
-may collect enabled artifacts only after verifying the exact GitHub job and
-runner exit, then restores the baseline and removes the runner. When the
-receipt cannot authorize artifact collection, recovery preserves the recorded
-job result and still performs verified VM cleanup.
+helper before switching releases. After a controller interruption, recovery
+can retain enabled artifacts before restoring the VM. It verifies the exact
+terminal GitHub job, run attempt, commit and runner, matches the receipt's
+helper to the current host pin, and confirms that the guest runner exited.
+The transfer has its own 180-second deadline.
+
+Recovery preserves the recorded job result when collection is skipped or fails.
+It restores the baseline and deregisters the runner.
 
 ## Acceptance checks
 

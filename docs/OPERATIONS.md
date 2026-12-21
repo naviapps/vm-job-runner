@@ -507,16 +507,9 @@ outside the artifact directory. The receipt preserves GitHub's terminal
 conclusion if collection fails. Read the separate controller outcome and VM
 cleanup fields and inspect `vm.log` for collection diagnostics.
 
-If a controller dies during a Windows Actions job, recovery checks the exact
-GitHub job, run attempt, commit and runner. For a verified terminal job, it can
-retain enabled artifacts before restoring the VM if the recorded guest runner
-is also verified to have exited and the receipt records the helper pinned by
-the current host configuration. Recovery limits the transfer to three minutes
-and preserves the server conclusion if artifacts cannot be retained. It then
-restores the baseline and removes the runner.
-
-See [Windows transport and acceptance](WINDOWS-TRANSPORT.md) for guest runner
-ownership, loss recovery, and the opt-in lifecycle fixture.
+See [Windows Actions artifact recovery](WINDOWS-TRANSPORT.md#recover-actions-artifacts)
+for interrupted jobs and [Windows transport and acceptance](WINDOWS-TRANSPORT.md)
+for guest runner ownership and lifecycle checks.
 
 ## GitHub access
 
