@@ -5,9 +5,7 @@ pub(crate) mod local;
 mod pins;
 pub(crate) mod tart;
 
-use super::workspace_git::{
-    fetch_source, fetch_source_cancellable, offline_query, offline_query_with_input,
-};
+use super::workspace_git::{fetch_source, offline_query, offline_query_with_input};
 use super::writer::ZipWriter;
 use super::{
     DIRECTORY_FLAGS, DigestReader, MAXIMUM_ZIP_ENTRIES, Result, SourceMember, capture_file,
@@ -34,7 +32,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::FileExt;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use std::thread;
 use zip::ZipArchive;
 
@@ -333,13 +331,11 @@ pub(crate) fn write_hosted(
         approve,
         cancelled,
         |stage, pin, stop| {
-            fetch_git_pack_with(
+            fetch_git_pack(
                 stage,
                 SourceOrigin::GitHub { url: &pin.url, gh },
                 &pin.revision,
-                |directory, url, refspec, gh| {
-                    fetch_source_cancellable(directory, url, refspec, gh, stop)
-                },
+                stop,
             )
         },
     )
@@ -516,8 +512,8 @@ fn fetch_batch(
     cancelled: impl Fn() -> bool + Sync,
     failure: fn(&Pin, Box<dyn std::error::Error>) -> String,
 ) -> Result<Vec<VerifiedGitPack>> {
-    let failed = AtomicBool::new(false);
-    let stop = || failed.load(Ordering::Relaxed) || cancelled();
+    let first_failure = Mutex::new(None::<String>);
+    let stop = || first_failure.lock().expect("source failure lock").is_some() || cancelled();
     thread::scope(|scope| -> Result<_> {
         let mut workers = Vec::with_capacity(batch.len());
         let mut error = (|| -> Result<()> {
@@ -530,8 +526,11 @@ fn fetch_batch(
                         |directory, pin| fetch(directory, pin, &stop),
                         failure,
                     );
-                    if pack.is_err() {
-                        failed.store(true, Ordering::Relaxed);
+                    if let Err(message) = &pack {
+                        first_failure
+                            .lock()
+                            .expect("source failure lock")
+                            .get_or_insert_with(|| message.clone());
                     }
                     pack
                 })?);
@@ -539,8 +538,11 @@ fn fetch_batch(
             Ok(())
         })()
         .err();
-        if error.is_some() {
-            failed.store(true, Ordering::Relaxed);
+        if let Some(error) = &error {
+            first_failure
+                .lock()
+                .expect("source failure lock")
+                .get_or_insert_with(|| error.to_string());
         }
 
         // Join every worker before cleanup and retain results in pin order.
@@ -548,9 +550,7 @@ fn fetch_batch(
         for worker in workers {
             match worker.join() {
                 Ok(Ok(pack)) => packs.push(pack),
-                Ok(Err(message)) => {
-                    error.get_or_insert_with(|| message.into());
-                }
+                Ok(Err(_)) => {}
                 Err(_) => {
                     error.get_or_insert_with(|| "Source Git pack worker panicked".into());
                 }
@@ -558,6 +558,9 @@ fn fetch_batch(
         }
         if let Some(error) = error {
             return Err(error);
+        }
+        if let Some(message) = first_failure.lock().expect("source failure lock").take() {
+            return Err(message.into());
         }
         Ok(packs)
     })
@@ -717,15 +720,7 @@ fn fetch_git_pack(
     stage: &File,
     origin: SourceOrigin<'_>,
     revision: &str,
-) -> Result<std::path::PathBuf> {
-    fetch_git_pack_with(stage, origin, revision, fetch_source)
-}
-
-fn fetch_git_pack_with(
-    stage: &File,
-    origin: SourceOrigin<'_>,
-    revision: &str,
-    fetch: impl FnOnce(&File, &str, &str, Option<&OsStr>) -> Result<()>,
+    cancelled: impl Fn() -> bool,
 ) -> Result<std::path::PathBuf> {
     if !lower_hex(revision, &[40]) {
         return Err("Source pack requires a full SHA-1 commit".into());
@@ -747,7 +742,13 @@ fn fetch_git_pack_with(
         }
     };
     source_git_pack::init(pack_query(stage))?;
-    fetch(stage, url, &format!("{revision}:{BRANCH_REF}"), gh)?;
+    fetch_source(
+        stage,
+        url,
+        &format!("{revision}:{BRANCH_REF}"),
+        gh,
+        cancelled,
+    )?;
     if offline_query(
         stage,
         &["rev-list", "--max-count=2", "HEAD"],
@@ -834,7 +835,7 @@ fn export_git_pack_into(
     with_git_pack_repository(parent, directory, |stage| {
         // Also reject names that alias the scratch directory on case-insensitive filesystems.
         require_new_pack_destination(directory, name)?;
-        let path = fetch_git_pack(stage, origin, revision)?;
+        let path = fetch_git_pack(stage, origin, revision, || false)?;
         let pack = check_git_pack(stage, &path)?;
         let (_, digest) = pack.read_file("Source pack changed while hashing", |_, _| Ok(()))?;
         require_directory_identity(parent, directory)?;
@@ -1261,8 +1262,13 @@ mod tests {
                     Ok(())
                 },
                 || false,
-                |stage, pin, _| {
-                    fetch_git_pack(stage, SourceOrigin::Local(repository.path()), &pin.revision)
+                |stage, pin, stop| {
+                    fetch_git_pack(
+                        stage,
+                        SourceOrigin::Local(repository.path()),
+                        &pin.revision,
+                        stop,
+                    )
                 },
             )
             .unwrap();
@@ -1347,6 +1353,7 @@ mod tests {
 
     #[test]
     fn hosted_pack_failure_cancels_earlier_pin_without_exposing_transport_details() {
+        use std::sync::atomic::{AtomicBool, Ordering};
         use std::time::{Duration, Instant};
 
         let staging = private_tempdir();
@@ -1397,7 +1404,9 @@ mod tests {
         let mut packs = fetch_batch(
             &directory,
             vec![(0, pin)],
-            &|stage, pin, _| fetch_git_pack(stage, SourceOrigin::Local(&path), &pin.revision),
+            &|stage, pin, stop| {
+                fetch_git_pack(stage, SourceOrigin::Local(&path), &pin.revision, stop)
+            },
             || false,
             hosted_git_failure,
         )

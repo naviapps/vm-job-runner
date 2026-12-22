@@ -2,7 +2,7 @@
 
 use super::workspace::GitFormat;
 use super::{DigestReader, MAXIMUM_BYTES, Result};
-use crate::host_command::{finish, run, run_until};
+use crate::host_command::{run, run_cancellable, run_until, run_with_input};
 use rustix::fs::{Mode, OFlags, open};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -13,7 +13,7 @@ use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{ChildStdin, Command, Stdio};
+use std::process::{ChildStdin, Command};
 use std::time::{Duration, Instant};
 
 #[derive(Deserialize, Serialize, PartialEq, Eq)]
@@ -54,23 +54,7 @@ pub(super) fn offline_query_with_input(
     write_input: impl FnOnce(ChildStdin) -> io::Result<()> + Send,
     operation: &str,
 ) -> Result<Vec<u8>> {
-    let mut child = rooted_command(root)?
-        .args(args)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()?;
-    let input = child.stdin.take().expect("piped Git input");
-    let deadline = Instant::now() + Duration::from_secs(30);
-    std::thread::scope(|scope| {
-        let writer = scope.spawn(move || write_input(input));
-        let output = finish(child, deadline, operation);
-        let written = writer.join().map_err(|_| "Git input writer panicked")?;
-        output.and_then(|bytes| {
-            written?;
-            Ok(bytes)
-        })
-    })
+    run_with_input(rooted_command(root)?, args, write_input, operation, 30)
 }
 
 fn rooted_command(root: &File) -> Result<Command> {
@@ -107,6 +91,7 @@ fn git_uses_the_quoted_helper_only_for_https_github() {
     use std::fs::{self, DirBuilder, OpenOptions};
     use std::io::Write;
     use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+    use std::process::Stdio;
 
     let root =
         std::env::temp_dir().join(format!("vm-job-runner-credential-{}", std::process::id()));
@@ -159,31 +144,7 @@ pub(super) fn fetch_source(
     url: &str,
     refspec: &str,
     gh: Option<&OsStr>,
-) -> Result<()> {
-    fetch_source_with(root, url, refspec, gh, |command, arguments| {
-        run(command, arguments, None, "Source Git fetch", 300).map(drop)
-    })
-}
-
-pub(super) fn fetch_source_cancellable(
-    root: &File,
-    url: &str,
-    refspec: &str,
-    gh: Option<&OsStr>,
     cancelled: impl Fn() -> bool,
-) -> Result<()> {
-    fetch_source_with(root, url, refspec, gh, |command, arguments| {
-        crate::host_command::run_cancellable(command, arguments, "Source Git fetch", 300, cancelled)
-            .map(drop)
-    })
-}
-
-fn fetch_source_with(
-    root: &File,
-    url: &str,
-    refspec: &str,
-    gh: Option<&OsStr>,
-    fetch: impl FnOnce(Command, &[&str]) -> Result<()>,
 ) -> Result<()> {
     let mut command = rooted_command(root)?;
     if let Some(gh) = gh {
@@ -199,7 +160,7 @@ fn fetch_source_with(
     } else {
         command.envs([("GIT_ALLOW_PROTOCOL", "file"), ("PATH", "/usr/bin:/bin")]);
     }
-    fetch(
+    run_cancellable(
         command,
         &[
             "-c",
@@ -214,7 +175,11 @@ fn fetch_source_with(
             url,
             refspec,
         ],
+        "Source Git fetch",
+        300,
+        cancelled,
     )
+    .map(drop)
 }
 
 pub(super) fn clone_local_source(root: &File, source: &str, destination: &str) -> Result<()> {

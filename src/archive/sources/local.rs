@@ -54,9 +54,9 @@ impl LocalSourcePlan {
             self.pins,
             |_| Ok(()),
             || false,
-            |stage, pin, _| {
+            |stage, pin, stop| {
                 let origin = &self.origins[&pin.url];
-                fetch_git_pack(stage, SourceOrigin::Local(origin), &pin.revision)
+                fetch_git_pack(stage, SourceOrigin::Local(origin), &pin.revision, stop)
             },
             |pin, error| {
                 format!(

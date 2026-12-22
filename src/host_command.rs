@@ -1,10 +1,14 @@
 //! Run host commands with bounded stdout and a deadline.
 
-use crate::{Check, archive_writer::MAXIMUM_BYTES, process_supervisor::read_when_ready};
+use crate::{
+    Check,
+    archive_writer::MAXIMUM_BYTES,
+    process_supervisor::{kill_group, read_when_ready},
+};
 use std::fs::File;
 use std::io;
 use std::os::unix::process::CommandExt;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
 
 pub(crate) fn run(
@@ -14,11 +18,12 @@ pub(crate) fn run(
     operation: &str,
     timeout: u64,
 ) -> Check<Vec<u8>> {
-    let child = start(command, args, input)?;
-    finish(
-        child,
-        Instant::now() + Duration::from_secs(timeout),
+    run_until(
+        command,
+        args,
+        input,
         operation,
+        Instant::now() + Duration::from_secs(timeout),
     )
 }
 
@@ -32,11 +37,12 @@ pub(crate) fn run_until(
     if Instant::now() >= deadline {
         return Err(format!("{operation} timed out").into());
     }
-    finish(start(command, args, input)?, deadline, operation)
+    let child = start(command, args, input.map_or_else(Stdio::null, Stdio::from))?;
+    finish(child, deadline, operation, None, || true)
 }
 
 pub(crate) fn run_cancellable(
-    mut command: Command,
+    command: Command,
     args: &[&str],
     operation: &str,
     timeout: u64,
@@ -45,39 +51,63 @@ pub(crate) fn run_cancellable(
     if cancelled() {
         return Err(format!("{operation} interrupted").into());
     }
-    command.process_group(0);
-    let mut child = start(command, args, None)?;
-    let mut reaped = false;
-    let result = output(
-        &mut child,
+    let child = start(command, args, Stdio::null())?;
+    finish(
+        child,
         Instant::now() + Duration::from_secs(timeout),
         operation,
         Some(&cancelled),
-        &mut reaped,
-    );
-    if result.is_err() && !reaped {
-        crate::process_supervisor::kill_group(&mut child);
-    }
-    result
+        || true,
+    )
 }
 
-fn start(mut command: Command, args: &[&str], input: Option<File>) -> Check<Child> {
+pub(crate) fn run_with_input(
+    command: Command,
+    args: &[&str],
+    write_input: impl FnOnce(ChildStdin) -> io::Result<()> + Send,
+    operation: &str,
+    timeout: u64,
+) -> Check<Vec<u8>> {
+    let mut child = start(command, args, Stdio::piped())?;
+    let input = child.stdin.take().expect("piped host command input");
+    let deadline = Instant::now() + Duration::from_secs(timeout);
+    std::thread::scope(|scope| {
+        let writer = scope.spawn(move || write_input(input));
+        // Keep the group leader unreaped until the writer also releases its pipe.
+        let output = finish(child, deadline, operation, None, || writer.is_finished());
+        let written = writer.join().map_err(|_| "Git input writer panicked")?;
+        output.and_then(|bytes| {
+            written?;
+            Ok(bytes)
+        })
+    })
+}
+
+fn start(mut command: Command, args: &[&str], input: Stdio) -> Check<Child> {
     Ok(command
+        .process_group(0)
         .args(args)
-        .stdin(input.map_or_else(Stdio::null, Stdio::from))
+        .stdin(input)
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()?)
 }
 
-pub(crate) fn finish(mut child: Child, deadline: Instant, operation: &str) -> Check<Vec<u8>> {
-    let mut reaped = false;
-    let result = output(&mut child, deadline, operation, None, &mut reaped);
-    if result.is_err() && !reaped {
-        let _ = child.kill();
-        let _ = child.wait();
+fn finish(
+    mut child: Child,
+    deadline: Instant,
+    operation: &str,
+    cancelled: Option<&dyn Fn() -> bool>,
+    ready_to_reap: impl Fn() -> bool,
+) -> Check<Vec<u8>> {
+    match output(&mut child, deadline, operation, cancelled, ready_to_reap) {
+        Ok((status, bytes)) if status.success() => Ok(bytes),
+        Ok(_) => Err(format!("{operation} failed").into()),
+        Err(error) => {
+            kill_group(&mut child);
+            Err(error)
+        }
     }
-    result
 }
 
 fn output(
@@ -85,8 +115,8 @@ fn output(
     deadline: Instant,
     operation: &str,
     cancelled: Option<&dyn Fn() -> bool>,
-    reaped: &mut bool,
-) -> Check<Vec<u8>> {
+    ready_to_reap: impl Fn() -> bool,
+) -> Check<(ExitStatus, Vec<u8>)> {
     let mut pipe = child
         .stdout
         .take()
@@ -122,14 +152,65 @@ fn output(
         if cancelled.is_some_and(|check| check()) {
             return Err(format!("{operation} interrupted").into());
         }
-        if let Some(status) = child.try_wait()? {
-            *reaped = true;
-            return if status.success() {
-                Ok(bytes)
-            } else {
-                Err(format!("{operation} failed").into())
-            };
+        if ready_to_reap()
+            && let Some(status) = child.try_wait()?
+        {
+            return Ok((status, bytes));
         }
         std::thread::sleep(timeout()?.min(Duration::from_millis(5)));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    #[test]
+    fn deadline_reaps_descendants_holding_stdout() {
+        let fixture = tempfile::tempdir().unwrap();
+        let started = fixture.path().join("started");
+        let marker = fixture.path().join("late");
+        let result = run_until(
+            Command::new("/bin/sh"),
+            &[
+                "-c",
+                "touch \"$1\"; (sleep 1.5; touch \"$2\") & exit 0",
+                "fixture",
+                started.to_str().unwrap(),
+                marker.to_str().unwrap(),
+            ],
+            None,
+            "Fixture",
+            Instant::now() + Duration::from_secs(1),
+        );
+        assert_eq!(result.unwrap_err().to_string(), "Fixture timed out");
+        assert!(started.exists());
+        std::thread::sleep(Duration::from_millis(700));
+        assert!(!marker.exists());
+    }
+
+    #[test]
+    fn deadline_reaps_descendants_holding_input_after_stdout_closes() {
+        let fixture = tempfile::tempdir().unwrap();
+        let started = fixture.path().join("started");
+        let marker = fixture.path().join("late");
+        let result = run_with_input(
+            Command::new("/bin/sh"),
+            &[
+                "-c",
+                "touch \"$1\"; exec 3<&0; (sleep 1.5; touch \"$2\") <&3 >/dev/null & exit 0",
+                "fixture",
+                started.to_str().unwrap(),
+                marker.to_str().unwrap(),
+            ],
+            |mut input| input.write_all(&vec![0; 1024 * 1024]),
+            "Fixture",
+            1,
+        );
+        assert_eq!(result.unwrap_err().to_string(), "Fixture timed out");
+        assert!(started.exists());
+        std::thread::sleep(Duration::from_millis(700));
+        assert!(!marker.exists());
     }
 }
